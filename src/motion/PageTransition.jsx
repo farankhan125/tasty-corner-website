@@ -7,7 +7,7 @@ import { EASE_OUT } from './tokens';
 export default function PageTransition({ children }) {
   const { pathname } = useLocation();
   return (
-    <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo({ top: 0, behavior: 'instant' })}>
+    <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
       <m.div
         key={pathname}
         initial={{ opacity: 0, y: 14 }}
