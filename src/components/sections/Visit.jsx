@@ -8,7 +8,7 @@ import Button from '../ui/Button';
 import FadeImage from '../ui/FadeImage';
 import HoursRow from '../ui/HoursRow';
 import OpenStatusTag from '../ui/OpenStatusTag';
-import { PhoneIcon, PinIcon, WhatsAppIcon } from '../ui/icons';
+import { PhoneIcon, PinIcon } from '../ui/icons';
 
 const contactLink =
   'inline-flex items-center gap-2 transition-colors hover:text-brand-yellow focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-yellow';
@@ -40,18 +40,12 @@ export default function Visit() {
           <RevealGroup as="ul" gap={0.08} className="mt-8 space-y-3 text-sm text-cream">
             <RevealItem as="li" y={14} className="flex items-center gap-2">
               <PinIcon className="size-4 shrink-0 scale-[1.2]" />
-              <span>Collection: {address}</span>
+              <span>Address: {address}</span>
             </RevealItem>
             <RevealItem as="li" y={14}>
               <a href={phone.href} className={contactLink}>
                 <PhoneIcon className="size-4 shrink-0 scale-[1.15]" />
                 {phone.display}
-              </a>
-            </RevealItem>
-            <RevealItem as="li" y={14}>
-              <a href={whatsapp.href} target="_blank" rel="noopener noreferrer" className={contactLink}>
-                <WhatsAppIcon className="size-4 shrink-0" />
-                {whatsapp.display}
               </a>
             </RevealItem>
           </RevealGroup>
