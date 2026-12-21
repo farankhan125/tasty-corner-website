@@ -1,22 +1,20 @@
 import { footerContent } from '../../data/content';
 import { Reveal, RevealGroup, RevealItem } from '../../motion/Reveal';
 import FooterLinkGroup from '../ui/FooterLinkGroup';
-import { FacebookIcon, InstagramIcon, PhoneIcon, WhatsAppIcon } from '../ui/icons';
+import { FacebookIcon, PhoneIcon, TiktokIcon } from '../ui/icons';
 import Logo from '../ui/Logo';
 import NewsletterForm from '../ui/NewsletterForm';
 
 const socialIcons = {
   phone: PhoneIcon,
-  whatsapp: WhatsAppIcon,
   facebook: FacebookIcon,
-  instagram: InstagramIcon,
+  tiktok: TiktokIcon,
 };
 
 const socialIconScales = {
   phone: 'scale-[1.15]',
-  whatsapp: 'scale-100',
   facebook: 'scale-100',
-  instagram: 'scale-[1.15]',
+  tiktok: 'scale-100',
 };
 
 const focusRing =
@@ -27,7 +25,7 @@ export default function Footer({ reserveBasketSpace = false }) {
   const { tagline, columns, newsletter, socials, legal, copyright, note } = footerContent;
 
   return (
-    <footer className="bg-footer text-cream">
+    <footer id="footer" className="bg-footer text-cream">
       <div
         className={`mx-auto max-w-7xl px-5 pt-14 transition-[padding] duration-300 ease-out sm:px-8 lg:pt-16 ${reserveBasketSpace ? 'pb-28' : 'pb-8'}`}
       >
