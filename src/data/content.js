@@ -7,11 +7,16 @@ export const siteConfig = {
   name: "The Tasty Corner",
 };
 
+// Navbar links.
+//  - Deals opens the menu with the Meal Deals tab selected (?category=<category id from data/menu.js>).
+//  - Location and Timings both scroll to the "Pick up or get it delivered" section (#contact).
+//  - Contact scrolls to the very end of the footer, on whatever page the visitor is on (#footer).
 export const navLinks = [
   { label: "Menu", href: "/menu" },
-  { label: "Deals", href: "/#deals" },
-  { label: "How it works", href: "/#how-it-works" },
-  { label: "Contact", href: "/#contact" },
+  { label: "Deals", href: "/menu" },
+  { label: "Location", href: "/#contact" },
+  { label: "Timings", href: "/#contact" },
+  { label: "Contact", href: "#footer" },
 ];
 
 export const menuPageContent = {
@@ -30,9 +35,9 @@ export const heroContent = {
     alt: "A stacked cheeseburger with lettuce and tomato",
   },
   badge: {
-    top: "Voted best",
-    main: "Burgers",
-    bottom: "2026",
+    top: "All Food",
+    main: "حلال",
+    // bottom: "Menu",
   },
 };
 
@@ -42,6 +47,7 @@ export const marqueeItems = [
   "Pizzas, burgers & wraps",
   "Loaded boxes & chips",
   "Deals & Drinks",
+  "Nachos with sauce"
 ];
 
 export const bestSellersContent = {
@@ -145,11 +151,10 @@ export const visitContent = {
   },
   address: ADDRESS,
   phone: { display: "052 611 4006", href: "tel:+353526114006" },
-  // TODO: SAMPLE values. Replace with the real WhatsApp number (in the link use the Irish code 353 and drop the
-  // leading 0, e.g. 052 611 4006 becomes https://wa.me/3530526114006) and the real Facebook / Instagram pages.
-  whatsapp: { display: "052 611 4006", href: "https://wa.me/3530526114006" },
-  facebook: { href: "https://www.facebook.com/" },
-  instagram: { href: "https://www.instagram.com/" },
+  facebook: { href: "https://www.facebook.com/profile.php?id=61597739510057" },
+  tiktok: {
+    href: "https://www.tiktok.com/@tastycornerclonmel",
+  },
   directionsHref: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ADDRESS)}`,
   image: {
     src: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?auto=format&fit=crop&w=1200&q=80",
@@ -157,11 +162,6 @@ export const visitContent = {
   },
 };
 
-// Non-breaking spaces, so a phone number never wraps in the middle.
-const keepTogether = (text) => text.replace(/ /g, "\u00A0");
-
-// Footer content. Contact details come from `visitContent` above.
-// Add real Instagram / Facebook / email links here (in `columns` and `socials`) when you have them.
 export const footerContent = {
   tagline:
     "Fresh pizzas, burgers, wraps and loaded boxes in Clonmel, delivered to your door or ready to collect.",
@@ -170,7 +170,7 @@ export const footerContent = {
       title: "Order",
       links: [
         { label: "Menu", href: "/menu" },
-        { label: "Deals", href: "/#deals" },
+        { label: "Deals", href: "/menu" },
         { label: "Pizzas", href: "/menu" },
         { label: "Burgers", href: "/menu" },
       ],
@@ -194,23 +194,18 @@ export const footerContent = {
       links: [
         { label: `Call`, href: visitContent.phone.href, icon: "phone" },
         {
-          label: `WhatsApp`,
-          href: visitContent.whatsapp.href,
-          external: true,
-          icon: "whatsapp",
-        },
-        {
           label: "Facebook",
           href: visitContent.facebook.href,
           external: true,
           icon: "facebook",
         },
         {
-          label: "Instagram",
-          href: visitContent.instagram.href,
+          label: "TikTok",
+          href: visitContent.tiktok.href,
           external: true,
-          icon: "instagram",
+          icon: "tiktok",
         },
+        ,
       ],
     },
   ],
@@ -223,21 +218,15 @@ export const footerContent = {
   socials: [
     { id: "phone", label: "Call us", href: visitContent.phone.href },
     {
-      id: "whatsapp",
-      label: "WhatsApp",
-      href: visitContent.whatsapp.href,
-      external: true,
-    },
-    {
       id: "facebook",
       label: "Facebook",
       href: visitContent.facebook.href,
       external: true,
     },
     {
-      id: "instagram",
-      label: "Instagram",
-      href: visitContent.instagram.href,
+      id: "tiktok",
+      label: "TikTok",
+      href: visitContent.tiktok.href,
       external: true,
     },
   ],
