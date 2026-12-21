@@ -91,9 +91,9 @@ export default function MenuPage() {
                     type="search"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search the menu"
+                    placeholder="Search Item"
                     autoComplete="off"
-                    className="w-full appearance-none rounded-full border border-cocoa/15 bg-white py-2.5 pl-11 pr-10 text-sm font-semibold text-cocoa transition-colors placeholder:font-normal placeholder:text-cocoa/50 hover:border-cocoa/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red [&::-webkit-search-cancel-button]:hidden"
+                    className="w-full appearance-none rounded-full border border-cocoa/15 bg-white py-2.5 pl-11 pr-10 text-base font-semibold text-cocoa transition-colors placeholder:font-normal placeholder:text-cocoa/50 hover:border-cocoa/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red [&::-webkit-search-cancel-button]:hidden"
                   />
                   {query && (
                     <button
