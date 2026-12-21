@@ -96,7 +96,7 @@ export default function Navbar() {
 
         <ul className="hidden items-center gap-9 text-sm lg:flex">
           {navLinks.map((link) => (
-            <li key={link.href}>
+            <li key={link.label}>
               <SmartLink href={link.href} className={desktopLink}>
                 {link.label}
               </SmartLink>
@@ -163,7 +163,7 @@ export default function Navbar() {
             >
               {navLinks.map((link) => (
                 <m.li
-                  key={link.href}
+                  key={link.label}
                   variants={fadeUp(10, 0.35)}
                   className="border-b border-cream/15"
                 >
