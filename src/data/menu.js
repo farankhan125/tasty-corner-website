@@ -10,8 +10,110 @@ import pizzaImage from "../assets/pizza.jpg";
 import chipsImage from "../assets/chips.jpg";
 import nachosImage from "../assets/nachos.jpeg";
 import baconCheeseBurgerImage from "../assets/bacon-cheese-burger.jpeg";
+import chickenBurgerImage from "../assets/chicken-burger.jpeg";
+import veggieBurgerImage from "../assets/veggie-burger.jpeg";
+import zingerBurgerImage from "../assets/zinger-burger.jpeg";
+import chickenwrapMealImage from "../assets/chicken-wrap-meal.jpeg";
 import bbqCowboyBurgerImage from "../assets/bbq-cowboy-burger.jpeg";
+import fishBurgerImage from "../assets/fish-burger.jpg";
+import chickenFilletBurgerImage from "../assets/chicken-fillet-burger.jpeg";
+import butterChickenBurgerImage from "../assets/butter-chicken-burger.jpeg";
+import butterBeefBurgerImage from "../assets/butter-beef-burger.jpg";
 import texasChickenAndBaconImage from "../assets/texas-chicken-and-bacon-wrap.jpeg";
+import chickenChilliWrapImage from "../assets/chicken-chilli-wrap.jpg";
+import chickenGoujonWrapImage from "../assets/chicken-goujon-wrap.jpg";
+import chickenTikkaWrapImage from "../assets/chicken-tikka-wrap.jpg";
+import donerWrapImage from "../assets/doner-wrap.jpg";
+import mexicanChickenWrapImage from "../assets/mexican-chicken-wrap.jpeg";
+import curryCheeseBaconChipsImage from "../assets/curry-cheese-bacon-chips.png";
+import garlicCheeseBaconChipsImage from "../assets/garlic-cheese-bacon-chips.jpg";
+import tacoChipsImage from "../assets/taco-chips.jpg";
+import curryCheeseChipsImage from "../assets/curry-cheese-chips.jpg";
+import curryChipsImage from "../assets/curry-chips.jpg";
+import cheeseChipsImage from "../assets/cheese-chips.jpg";
+import garlicChipsImage from "../assets/garlic-chips.jpg";
+import garlicCheeseChipsImage from "../assets/garlic-cheese-chips.jpg";
+import cokeCanImage from "../assets/coke-can.jpeg";
+import cokeZeroCanImage from "../assets/coke-zero-can.jpeg";
+import dietCokeCanImage from "../assets/diet-coke-can.jpeg";
+import fantaOrangeCanImage from "../assets/fanta-orange-can.jpeg";
+import fantaLemonCanImage from "../assets/fanta-lemon-can.jpeg";
+import sevenUpFreeCanImage from "../assets/7up-free-can.jpeg";
+import sevenUpCanImage from "../assets/7up-can.jpeg";
+import redBullImage from "../assets/redbull-can.jpeg";
+import capriSunImage from "../assets/capri-sun.jpeg";
+import waterImage from "../assets/water.jpeg";
+import coke15LImage from "../assets/coke-1-5l.jpeg";
+import sevenUp15LImage from "../assets/7up-1-5l.jpeg";
+import dietCoke15LImage from "../assets/diet-coke-1-5l.jpeg";
+import kidHamBurgerImage from "../assets/kid-ham-burger.jpeg";
+import kidChickenNuggetsImage from "../assets/kid-chicken-nuggets.jpeg";
+import kidFishFingerImage from "../assets/kid-fish-finger.jpeg";
+import kidSausageBoxImage from "../assets/kid-sausage-box.jpeg";
+import dealFor2Image from "../assets/deal-for-2.jpeg";
+import familyMeal1Image from "../assets/family-meal-1.jpeg";
+import familyMeal2Image from "../assets/family-meal-2.jpeg";
+import chickenBurgerMealImage from "../assets/chicken-burger-meal.jpeg";
+import chickenGoujonMealImage from "../assets/chicken-goujon-meal.jpeg";
+import donerWrapMealImage from "../assets/doner-wrap-meal.jpeg";
+import chickenFilletBurgerMealImage from "../assets/fillet-burger-meal.jpeg";
+import quarterPounderMealImage from "../assets/quarter-pounder-meal.jpeg";
+import veggieBurgerMealImage from "../assets/veggie-burger-meal.jpeg";
+import zingerBurgerMealImage from "../assets/zinger-burger-meal.jpeg";
+import margaritaImage from "../assets/margarita.jpeg";
+import pepperoniPlusImage from "../assets/pepperoni-plus.jpeg";
+import chickenRoyalImage from "../assets/chicken-royal.jpeg";
+import hawaiianImage from "../assets/hawaiian.jpeg";
+import bbqChickenPizzaImage from "../assets/bbq-chicken-pizza.jpeg";
+import veggieDelightImage from "../assets/veggie-delight.jpeg";
+import mexicanPizzaImage from "../assets/mexican-pizza.jpeg";
+import chickenGarlicDeluxeImage from "../assets/chicken-garlic-deluxe.jpeg";
+import meatMadnessImage from "../assets/meat-madness.jpeg";
+import hotShotPizzaSpicyImage from "../assets/hot-shot-pizza-spicy.jpeg";
+import countryClassicImage from "../assets/country-classic.jpeg";
+import chickenRocotoPizzaImage from "../assets/chicken-rocoto-pizza.jpeg";
+import fishDeluxeImage from "../assets/fish-deluxe.jpeg";
+import smokyBaconDeluxeImage from "../assets/smoky-bacon-deluxe.jpeg";
+import cornerCrownImage from "../assets/corner-crown.jpeg";
+import pizzaMealDeal10Image from "../assets/10-pizza-meal-deal.jpeg";
+import pizzaMealDeal12Image from "../assets/12-pizza-meal-deal.jpeg";
+import pizzaMealDeal14Image from "../assets/14-pizza-meal-deal.jpeg";
+import spiceBoxImage from "../assets/spice-box.jpeg";
+import sweetChilliChickenBoxImage from "../assets/sweet-chilli-chicken-box.jpeg";
+import donerMeatBoxImage from "../assets/doner-meat-box.jpeg";
+import curryChickenBoxImage from "../assets/curry-chicken-box.jpeg";
+import hamBurgerImage from "../assets/ham-burger.jpeg";
+import cheeseBurgerImage from "../assets/cheese-burger.jpeg";
+import cheeseSaladBurgerImage from "../assets/cheese-salad-burger.jpeg";
+import doubleCheeseBurgerImage from "../assets/double-cheese-burger.jpeg";
+import quarterPounderCheeseImage from "../assets/quarter-pounder-cheese.jpeg";
+import quarterPounderCheeseAndSaladImage from "../assets/quarter-pounder-cheese-and-salad.jpeg";
+import halfPounderCheeseSaladImage from "../assets/half-pounder-cheese-salad.jpeg";
+import donerBurgerImage from "../assets/doner-burger.jpeg";
+import mexicanNachoBurgerImage from "../assets/mexican-nacho-burger.jpeg";
+import theTruffleMushroomBurgerImage from "../assets/the-truffle-mushroom-burger.jpeg";
+import chipsItemImage from "../assets/chips.jpeg";
+import chilliChipsImage from "../assets/chilli-chips.jpeg";
+import chilliCheeseChipsImage from "../assets/chilli-cheese-chips.jpeg";
+import chipChilliGarlicCheeseSaladImage from "../assets/chip-chilli-garlic-cheese-salad.jpeg";
+import veggieWrapImage from "../assets/veggie-wrap.jpeg";
+import mixWrapImage from "../assets/mix-wrap.jpeg";
+import chickenNuggets6PcsImage from "../assets/chicken-nuggets-6-pcs.jpeg";
+import plainChickenGoujons5PcsImage from "../assets/plain-chicken-goujons-5-pcs.jpeg";
+import sfChickenGoujons5PcsImage from "../assets/sf-chicken-goujons-5-pcs.jpeg";
+import onionRings8PcsImage from "../assets/onion-rings-8-pcs.jpeg";
+import chickenWings5PcsImage from "../assets/chicken-wings-5-pcs.jpeg";
+import sausageImage from "../assets/sausage.jpeg";
+import batteredSausageImage from "../assets/battered-sausage.jpeg";
+import potatoWedgesImage from "../assets/potato-wedges.jpeg";
+import popcornChicken6PcsImage from "../assets/popcorn-chicken-6-pcs.jpeg";
+import garlicMushrooms8PcsImage from "../assets/garlic-mushrooms-8-pcs.jpeg";
+import jalapeOBites6PcsImage from "../assets/jalape-o-bites-6-pcs.jpeg";
+import fishFingers5PcsImage from "../assets/fish-fingers-5-pcs.jpeg";
+import freshCodFilletImage from "../assets/fresh-cod-fillet.jpeg";
+import freshCodWithChipsAndPortionOfSauceImage from "../assets/fresh-cod-with-chips-and-portion-of-sauce.jpeg";
+import tenInchGarlicBreadImage from "../assets/10-inch-garlic-bread.jpeg";
+import tenInchGarlicBreadCheeseImage from "../assets/10-inch-garlic-bread-cheese.jpeg";
 
 // The real menu. Raw items live in menuSource.js (generated from tasty_corner_menu.md);
 // this file adds categories, photos, and the choices customers make (sizes, toppings, drinks...).
@@ -171,6 +273,134 @@ const itemImages = {
   "bacon-cheese-burger": baconCheeseBurgerImage,
   "bbq-cowboy-burger": bbqCowboyBurgerImage,
   "texas-chicken-and-bacon-wrap": texasChickenAndBaconImage,
+  "chicken-chilli-wrap": chickenChilliWrapImage,
+  "chicken-goujon-wrap": chickenGoujonWrapImage,
+  "chicken-tikka-wrap": chickenTikkaWrapImage,
+  "doner-wrap": donerWrapImage,
+  "curry-cheese-bacon-chips": curryCheeseBaconChipsImage,
+  "garlic-cheese-bacon-chips": garlicCheeseBaconChipsImage,
+  "curry-cheese-chips": curryCheeseChipsImage,
+  "taco-chips": tacoChipsImage,
+  "curry-chips": curryChipsImage,
+  "cheese-chips": cheeseChipsImage,
+  "garlic-chips": garlicChipsImage,
+  "garlic-cheese-chips": garlicCheeseChipsImage,
+  "fish-burger": fishBurgerImage,
+  "chicken-fillet-burger": chickenFilletBurgerImage,
+  "butter-chicken-burger": butterChickenBurgerImage,
+  "butter-beef-burger": butterBeefBurgerImage,
+  "chicken-burger": chickenBurgerImage,
+  "mexican-chicken-wrap": mexicanChickenWrapImage,
+  "coke-can": cokeCanImage,
+  "coke-zero-can": cokeZeroCanImage,
+  "diet-coke-can": dietCokeCanImage,
+  "fanta-orange-can": fantaOrangeCanImage,
+  "fanta-lemon-can": fantaLemonCanImage,
+  "7up-free-can": sevenUpFreeCanImage,
+  "7up-can": sevenUpCanImage,
+  "red-bull": redBullImage,
+  "capri-sun": capriSunImage,
+  "water": waterImage,
+  "coke-1-5l": coke15LImage,
+  "7up-1-5l": sevenUp15LImage,
+  "diet-coke-1-5l": dietCoke15LImage,
+  "kid-ham-burger": kidHamBurgerImage,
+  "kid-chicken-nuggets": kidChickenNuggetsImage,
+  "kid-fish-finger": kidFishFingerImage,
+  "kid-sausage-box": kidSausageBoxImage,
+  "deal-for-2": dealFor2Image,
+  "family-meal-1": familyMeal1Image,
+  "family-meal-2": familyMeal2Image,
+  "veggie-burger": veggieBurgerImage,
+  "zinger-burger": zingerBurgerImage,
+  "chicken-wrap-meal": chickenwrapMealImage,
+  "chicken-burger-meal": chickenBurgerMealImage,
+  "chicken-goujon-meal": chickenGoujonMealImage,
+  "doner-wrap-meal": donerWrapMealImage,
+  "chicken-fillet-burger-meal": chickenFilletBurgerMealImage,
+  "quarter-pounder-meal": quarterPounderMealImage,
+  "veggie-burger-meal": veggieBurgerMealImage,
+  "zinger-burger-meal": zingerBurgerMealImage,
+  "margarita": margaritaImage,
+  "pepperoni-plus": pepperoniPlusImage,
+  "chicken-royal": chickenRoyalImage,
+  "hawaiian": hawaiianImage,
+  "bbq-chicken-pizza": bbqChickenPizzaImage,
+  "veggie-delight": veggieDelightImage,
+  "mexican-pizza": mexicanPizzaImage,
+  "chicken-garlic-deluxe": chickenGarlicDeluxeImage,
+  "meat-madness": meatMadnessImage,
+  "hot-shot-pizza-spicy": hotShotPizzaSpicyImage,
+  "country-classic": countryClassicImage,
+  "chicken-rocoto-pizza": chickenRocotoPizzaImage,
+  "fish-deluxe": fishDeluxeImage,
+  "smoky-bacon-deluxe": smokyBaconDeluxeImage,
+  "corner-crown": cornerCrownImage,
+  "10-pizza-meal-deal": pizzaMealDeal10Image,
+  "12-pizza-meal-deal": pizzaMealDeal12Image,
+  "14-pizza-meal-deal": pizzaMealDeal14Image,
+  "spice-box": spiceBoxImage,
+  "sweet-chilli-chicken-box": sweetChilliChickenBoxImage,
+  "doner-meat-box": donerMeatBoxImage,
+  "curry-chicken-box": curryChickenBoxImage,
+  "ham-burger": hamBurgerImage,
+  "cheese-burger": cheeseBurgerImage,
+  "cheese-salad-burger": cheeseSaladBurgerImage,
+  "double-cheese-burger": doubleCheeseBurgerImage,
+  "quarter-pounder-cheese": quarterPounderCheeseImage,
+  "quarter-pounder-cheese-and-salad": quarterPounderCheeseAndSaladImage,
+  "half-pounder-cheese-salad": halfPounderCheeseSaladImage,
+  "doner-burger": donerBurgerImage,
+  "mexican-nacho-burger": mexicanNachoBurgerImage,
+  "the-truffle-mushroom-burger": theTruffleMushroomBurgerImage,
+  "chips": chipsItemImage,
+  "chilli-chips": chilliChipsImage,
+  "chilli-cheese-chips": chilliCheeseChipsImage,
+  "chip-chilli-garlic-cheese-salad": chipChilliGarlicCheeseSaladImage,
+  "veggie-wrap": veggieWrapImage,
+  "mix-wrap": mixWrapImage,
+  "chicken-nuggets-6-pcs": chickenNuggets6PcsImage,
+  "plain-chicken-goujons-5-pcs": plainChickenGoujons5PcsImage,
+  "sf-chicken-goujons-5-pcs": sfChickenGoujons5PcsImage,
+  "onion-rings-8-pcs": onionRings8PcsImage,
+  "chicken-wings-5-pcs": chickenWings5PcsImage,
+  sausage: sausageImage,
+  "battered-sausage": batteredSausageImage,
+  "potato-wedges": potatoWedgesImage,
+  "popcorn-chicken-6-pcs": popcornChicken6PcsImage,
+  "garlic-mushrooms-8-pcs": garlicMushrooms8PcsImage,
+  "jalape-o-bites-6-pcs": jalapeOBites6PcsImage,
+  "fish-fingers-5-pcs": fishFingers5PcsImage,
+  "fresh-cod-fillet": freshCodFilletImage,
+  "fresh-cod-with-chips-and-portion-of-sauce": freshCodWithChipsAndPortionOfSauceImage,
+  "10-garlic-bread": tenInchGarlicBreadImage,
+  "10-garlic-bread-cheese": tenInchGarlicBreadCheeseImage,
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+
+
+
+
 };
 
 // ---- Items -----------------------------------------------------------------------------------
@@ -407,7 +637,7 @@ const BESTSELLERS = new Set([
   "mexican-nacho-burger",
   "spice-box",
   "chicken-chilli-wrap",
-  "chip-chilli-garlic-cheese-salad",
+  "loaded-nacho-melt",
 ]);
 
 export const menuItems = baseItems.map((item) => ({
