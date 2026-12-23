@@ -1,4 +1,6 @@
-import { m } from 'motion/react';
+import { m, useReducedMotion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import Collapse from '../../motion/Collapse';
 import { allergenLabels } from '../../data/menu';
 import { fadeUp, SPRING_POP } from '../../motion/tokens';
 import { formatPrice } from '../../utils/formatPrice';
@@ -134,57 +136,108 @@ function StepperOption({ group, option, basePrice, quantity, atMax, onChange }) 
 export default function ModifierGroup({ group, basePrice, chosen, onSelect, onToggle, onChange }) {
   const count = countSelected(chosen);
   const required = group.min > 0;
+  const complete = count >= group.min;
   const atMax = count >= group.max;
   const headingId = `modifier-group-${group.id}`;
+  const infoId = `${headingId}-info`;
+  const panelId = `${headingId}-panel`;
 
-  return (
-    <m.section aria-labelledby={headingId} variants={fadeUp(14, 0.5)}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 id={headingId} className="font-display text-xl uppercase leading-tight text-brand-red">
-            {group.title}
-          </h3>
-          <p className="mt-0.5 text-sm text-cocoa/70">{groupInstruction(group)}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {group.type !== 'single' && (
-            <span className="text-sm font-bold">
-              {count} of {group.max}
-            </span>
-          )}
-          <StatusTag required={required} complete={count >= group.min} />
-        </div>
-      </div>
+  const reduceMotion = useReducedMotion();
+  const buttonRef = useRef(null);
+  const panelRef = useRef(null);
+  const [open, setOpen] = useState(required);
+  const [wasComplete, setWasComplete] = useState(complete);
 
-      <ul className="mt-3 space-y-2" role={group.type === 'single' && required ? 'radiogroup' : undefined} aria-labelledby={headingId}>
-        {group.options.map((option) => {
-          if (group.type === 'multiple') {
-            return (
-              <StepperOption
-                key={option.id}
-                group={group}
-                option={option}
-                basePrice={basePrice}
-                quantity={chosen[option.id] ?? 0}
-                atMax={atMax}
-                onChange={onChange}
-              />
-            );
-          }
-          const checked = (chosen[option.id] ?? 0) > 0;
+  // React only when completion changes, so default selections don't collapse a group on first render
+  if (complete !== wasComplete) {
+    setWasComplete(complete);
+    if (required) setOpen(!complete);
+  }
+
+  // If the focused option is being hidden, keep keyboard focus on the group's header
+  useEffect(() => {
+    if (!open && panelRef.current?.contains(document.activeElement)) buttonRef.current.focus();
+  }, [open]);
+
+  const options = (
+    <ul className="mt-3 space-y-2" role={group.type === 'single' && required ? 'radiogroup' : undefined} aria-labelledby={headingId}>
+      {group.options.map((option) => {
+        if (group.type === 'multiple') {
           return (
-            <ChoiceOption
+            <StepperOption
               key={option.id}
               group={group}
               option={option}
               basePrice={basePrice}
-              checked={checked}
-              disabled={group.type === 'checklist' && atMax && !checked}
-              onSelect={group.type === 'checklist' ? onToggle : onSelect}
+              quantity={chosen[option.id] ?? 0}
+              atMax={atMax}
+              onChange={onChange}
             />
           );
-        })}
-      </ul>
+        }
+        const checked = (chosen[option.id] ?? 0) > 0;
+        return (
+          <ChoiceOption
+            key={option.id}
+            group={group}
+            option={option}
+            basePrice={basePrice}
+            checked={checked}
+            disabled={group.type === 'checklist' && atMax && !checked}
+            onSelect={group.type === 'checklist' ? onToggle : onSelect}
+          />
+        );
+      })}
+    </ul>
+  );
+
+  return (
+    <m.section aria-labelledby={headingId} variants={fadeUp(14, 0.5)}>
+      <h3>
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={() => setOpen((current) => !current)}
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-labelledby={headingId}
+          aria-describedby={infoId}
+          className="flex w-full items-start justify-between gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red"
+        >
+          <span>
+            <span id={headingId} className="block font-display text-xl uppercase leading-tight text-brand-red">
+              {group.title}
+            </span>
+            <span className="mt-0.5 block text-sm text-cocoa/70">{groupInstruction(group)}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2">
+            <span id={infoId} className="flex items-center gap-2">
+              {group.type !== 'single' && (
+                <span className="text-sm font-bold">
+                  {count} of {group.max}
+                </span>
+              )}
+              <StatusTag required={required} complete={complete} />
+            </span>
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              aria-hidden="true"
+              className={`size-5 text-cocoa/60 transition-transform duration-300 motion-reduce:transition-none ${
+                open ? 'rotate-180' : ''
+              }`}
+            >
+              <path d="m5 8 5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </span>
+        </button>
+      </h3>
+
+      <div id={panelId} ref={panelRef}>
+        {reduceMotion ? open && options : <Collapse show={open}>{options}</Collapse>}
+      </div>
     </m.section>
   );
 }
