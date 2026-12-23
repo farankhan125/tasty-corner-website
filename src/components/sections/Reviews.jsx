@@ -1,23 +1,41 @@
-import { reviews, reviewsContent } from '../../data/content';
+import { useEffect, useState } from 'react';
+import { reviewsContent } from '../../data/content';
 import AnimatedHeading from '../../motion/AnimatedHeading';
-import { Reveal, RevealGroup, RevealItem } from '../../motion/Reveal';
-import { EASE_OUT } from '../../motion/tokens';
-import ReviewCard from '../ui/ReviewCard';
-
-// A small, different tilt per card. Tilts are subtle on mobile and settle a bit more on desktop.
-const tilts = ['-rotate-1 md:-rotate-2', 'rotate-1 md:rotate-1', '-rotate-1 md:rotate-2'];
-
-// Cards land on the board with a little extra turn that settles into their resting tilt.
-const card = {
-  hidden: { opacity: 0, y: 60, rotate: 5 },
-  show: { opacity: 1, y: 0, rotate: 0, transition: { duration: 0.9, ease: EASE_OUT } },
-};
+import { Reveal } from '../../motion/Reveal';
+import { fetchReviews } from '../../services/reviewService';
+import ReviewModal from '../reviews/ReviewModal';
+import ReviewWall from '../reviews/ReviewWall';
+import Button from '../ui/Button';
+import StarRating from '../ui/StarRating';
 
 export default function Reviews() {
+  const [reviews, setReviews] = useState([]);
+  const [status, setStatus] = useState('loading');
+  const [modalOpen, setModalOpen] = useState(false);
+
+  useEffect(() => {
+    fetchReviews()
+      .then((data) => {
+        setReviews(data);
+        setStatus('ready');
+      })
+      .catch((error) => {
+        console.error(error);
+        setStatus('error');
+      });
+  }, []);
+
+  const addReview = (review) => {
+    setReviews((current) => [review, ...current].slice(0, 30));
+    setStatus('ready');
+  };
+
+  const empty = status === 'ready' && reviews.length === 0;
+
   return (
-    <section id="reviews" aria-labelledby="reviews-heading" className="bg-brand-red">
-      <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-24">
-        <div className="mx-auto max-w-2xl text-center">
+    <section id="reviews" aria-labelledby="reviews-heading" className="overflow-hidden bg-brand-red">
+      <div className="py-16 lg:py-24">
+        <div className="mx-auto max-w-2xl px-5 text-center">
           <AnimatedHeading
             id="reviews-heading"
             text={reviewsContent.heading}
@@ -26,16 +44,33 @@ export default function Reviews() {
           <Reveal as="p" delay={0.3} className="mt-5 text-lg font-semibold text-brand-yellow">
             {reviewsContent.subline}
           </Reveal>
+          {!empty && (
+            <Button as="button" type="button" onClick={() => setModalOpen(true)} className="mt-6">
+              Write a review
+            </Button>
+          )}
         </div>
 
-        <RevealGroup as="ul" gap={0.15} className="mt-14 grid gap-8 md:grid-cols-3 md:gap-6 lg:gap-10">
-          {reviews.map((review, index) => (
-            <RevealItem as="li" key={review.id} variants={card}>
-              <ReviewCard review={review} className={tilts[index % tilts.length]} />
-            </RevealItem>
-          ))}
-        </RevealGroup>
+        <div className="mt-12">
+          {empty ? (
+            <div className="mx-5">
+              <div className="mx-auto flex max-w-sm -rotate-1 flex-col items-center rounded-2xl bg-cream p-8 text-center text-cocoa shadow-[0_6px_0_rgba(0,0,0,0.28)]">
+                <StarRating rating={0} />
+                <p className="mt-4 font-display text-2xl uppercase leading-snug text-brand-red">
+                  Be the first to tell us how it was
+                </p>
+                <Button as="button" type="button" variant="red" onClick={() => setModalOpen(true)} className="mt-6">
+                  Write a review
+                </Button>
+              </div>
+            </div>
+          ) : (
+            reviews.length > 0 && <ReviewWall reviews={reviews} />
+          )}
+        </div>
       </div>
+
+      {modalOpen && <ReviewModal onSubmitted={addReview} onClose={() => setModalOpen(false)} />}
     </section>
   );
 }
