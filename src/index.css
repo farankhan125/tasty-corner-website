@@ -27,6 +27,48 @@
   body {
     @apply bg-brand-red font-sans text-cream antialiased;
   }
+
+  /* Mouse and trackpad devices only; touch screens keep their native scrollbars */
+  @media (hover: hover) and (pointer: fine) {
+    /* Every scrollbar (Chrome, Edge, Safari) */
+    ::-webkit-scrollbar {
+      width: 12px;
+      height: 12px; /* horizontal scrollbar */
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--color-cream);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      min-height: 48px; /* stays easy to grab on long pages */
+      background: var(--color-brand-red);
+      border: 2px solid var(--color-cream);
+      border-radius: 999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active {
+      background: var(--color-maroon);
+    }
+
+    /* Where vertical and horizontal scrollbars meet */
+    ::-webkit-scrollbar-corner {
+      background: var(--color-cream);
+    }
+
+    /* Choices pop-up: start the track below the rounded top corner */
+    .modifier-dialog ::-webkit-scrollbar-track {
+      margin-top: 24px;
+    }
+
+    /* Firefox only: browsers without ::-webkit-scrollbar */
+    @supports not selector(::-webkit-scrollbar) {
+      html {
+        scrollbar-color: var(--color-brand-red) var(--color-cream); /* thumb, track */
+      }
+    }
+  }
 }
 
 /* Receipt paper: flat paper colour with torn zig-zag edges top and bottom. */
