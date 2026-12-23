@@ -40,7 +40,7 @@ export default function OrderConfirmation({ order }) {
         </m.p>
         <m.p className="mx-auto mt-2 max-w-md text-cocoa/75" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: EASE_OUT, delay: 0.8 }}>
           {isDelivery
-            ? `We will bring it to ${order.address.street}. Keep your phone nearby in case we need to reach you on ${order.customer.phone}.`
+            ? `We will bring it to ${order.address.mode === 'eircode' ? order.address.fullAddress : order.address.street}. Keep your phone nearby in case we need to reach you on ${order.customer.phone}.`
             : `We will have it ready at the counter. Collect it from ${visitContent.address}.`}
         </m.p>
       </div>
