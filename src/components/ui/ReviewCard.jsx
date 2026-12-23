@@ -11,7 +11,6 @@ export default function ReviewCard({ review, className = '' }) {
       </blockquote>
       <figcaption className="mt-6 text-sm">
         <span className="block font-bold">{review.name}</span>
-        <span className="text-cocoa/70">{review.area}</span>
       </figcaption>
     </figure>
   );
