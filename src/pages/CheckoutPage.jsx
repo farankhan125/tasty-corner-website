@@ -1,6 +1,9 @@
 import { AnimatePresence, m } from "motion/react";
 import { useEffect, useState } from "react";
+import AddressAutocomplete from "../components/checkout/AddressAutocomplete";
+import AddressTypeToggle from "../components/checkout/AddressTypeToggle";
 import CheckoutSection from "../components/checkout/CheckoutSection";
+import EircodeResults from "../components/checkout/EircodeResults";
 import FormField from "../components/checkout/FormField";
 import OrderConfirmation from "../components/checkout/OrderConfirmation";
 import OrderSummary from "../components/checkout/OrderSummary";
@@ -8,19 +11,20 @@ import OrderTypeSelector from "../components/checkout/OrderTypeSelector";
 import PaymentSelector from "../components/checkout/PaymentSelector";
 import Button from "../components/ui/Button";
 import PageHeader from "../components/ui/PageHeader";
-import { ChevronDownIcon, PinIcon } from "../components/ui/icons";
+import { PinIcon } from "../components/ui/icons";
 import { visitContent } from "../data/content";
 import { useCart } from "../hooks/useCart";
 import { useCartDrawer } from "../hooks/useCartDrawer";
 import { useCheckoutForm } from "../hooks/useCheckoutForm";
+import { useDeliveryDistance } from "../hooks/useDeliveryDistance";
+import { useEircodeLookup } from "../hooks/useEircodeLookup";
 import Collapse from "../motion/Collapse";
+import MaxMotion from "../motion/MaxMotion";
 import { EASE_OUT } from "../motion/tokens";
+import { getEircodeLocation } from "../services/eircodeService";
 import { submitOrder } from "../services/orderService";
-import {
-  distanceOptions,
-  getTotals,
-  meetsMinimum,
-} from "../utils/pricing";
+import { formatEircode } from "../utils/checkoutValidation";
+import { getTotals, maxKm, meetsMinimum } from "../utils/pricing";
 
 export default function CheckoutPage() {
   const { items, subtotal, clearCart } = useCart();
@@ -31,13 +35,66 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [confirmedOrder, setConfirmedOrder] = useState(null);
+  const [needsSelection, setNeedsSelection] = useState(false);
 
-  const totals = getTotals(values.type, subtotal, values.distance);
   const canOrder = meetsMinimum(values.type, subtotal);
   const isDelivery = values.type === "delivery";
+  const usingEircode = values.addressMode === "eircode";
 
-  // Changing delivery/collection or the cart clears an old submit error.
-  useEffect(() => setSubmitError(""), [values.type, subtotal]);
+  const lookup = useEircodeLookup(values.eircode, isDelivery && usingEircode);
+  // One result is chosen automatically. With several, the customer picks one.
+  const selectedAddress =
+    lookup.addresses.length === 1
+      ? lookup.addresses[0]
+      : lookup.addresses.includes(values.eircodeAddress)
+        ? values.eircodeAddress
+        : "";
+
+  // The place we measure to: from the Eircode, or from the chosen suggestion.
+  const pickedLocation =
+    values.addressPick?.text === values.address
+      ? values.addressPick.location
+      : null;
+  const eircodeLocation =
+    lookup.status === "done"
+      ? getEircodeLocation(values.eircode.trim())
+      : null;
+  const destination = !isDelivery
+    ? null
+    : usingEircode
+      ? eircodeLocation
+      : pickedLocation;
+
+  const distance = useDeliveryDistance(destination);
+  const distanceFailed =
+    distance.status === "error" ||
+    (lookup.status === "done" && !eircodeLocation);
+  const outOfRange = distance.km > maxKm;
+  const totals = getTotals(
+    values.type,
+    subtotal,
+    outOfRange ? "" : distance.km,
+  );
+
+  const addressLabel = usingEircode
+    ? selectedAddress || values.eircode.trim()
+    : values.address;
+  const outOfRangeMessage = `${addressLabel} is outside our 10 km delivery area. Change your address or switch to collection.`;
+  const failedMessage = `We couldn't check the distance. Try another address, choose collection or call us on ${visitContent.phone.display}.`;
+
+  // Changing the order type, cart or address clears an old submit error.
+  useEffect(
+    () => setSubmitError(""),
+    [
+      values.type,
+      values.address,
+      values.addressMode,
+      subtotal,
+      lookup.status,
+      distance.status,
+    ],
+  );
+  useEffect(() => setNeedsSelection(false), [values.eircode]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -49,14 +106,51 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (isDelivery) {
+      if (usingEircode && lookup.status !== "done") {
+        setSubmitError(
+          lookup.status === "loading"
+            ? "We're still finding your address. Please try again in a moment."
+            : `We couldn't check your Eircode. Switch to Address, choose collection or call us on ${visitContent.phone.display}.`,
+        );
+        return;
+      }
+      if (!usingEircode && !pickedLocation) {
+        setSubmitError("Please choose your address from the list.");
+        document.getElementById("field-address")?.focus();
+        return;
+      }
+      if (distanceFailed) {
+        setSubmitError(failedMessage);
+        return;
+      }
+      if (distance.status !== "done") {
+        setSubmitError(
+          "We're still checking your address. Please try again in a moment.",
+        );
+        return;
+      }
+      if (outOfRange) {
+        setSubmitError(outOfRangeMessage);
+        return;
+      }
+      if (usingEircode && !selectedAddress) {
+        setNeedsSelection(true);
+        document.getElementById("field-eircodeAddress")?.focus();
+        return;
+      }
+    }
+
     // Card details are deliberately not part of the order object.
     const order = {
       type: values.type,
       customer: { name: values.name.trim(), phone: values.phone.trim() },
       address: isDelivery
         ? {
-            distanceKm: Number(values.distance),
-            street: values.address.trim(),
+            mode: values.addressMode,
+            street: usingEircode ? "" : values.address.trim(),
+            eircode: usingEircode ? values.eircode.trim() : "",
+            fullAddress: usingEircode ? selectedAddress : "",
             landmark: values.landmark.trim(),
           }
         : null,
@@ -200,64 +294,117 @@ export default function CheckoutPage() {
                     {/* The address fields and the collection note slide past each other when the order type changes. */}
                     <Collapse show={isDelivery}>
                       <div className="space-y-4 pb-4">
-                        <FormField
-                          name="distance"
-                          label="How far are you from us?"
-                          error={error("distance")}
-                        >
-                          {(props) => (
-                            <div className="relative">
-                              <select
-                                {...props}
-                                {...bind("distance")}
-                                className={`${props.className} appearance-none pr-11`}
+                        <AddressTypeToggle
+                          value={values.addressMode}
+                          onChange={(mode) => setField("addressMode", mode)}
+                        />
+
+                        <MaxMotion>
+                          <m.div
+                            layout="size"
+                            transition={{
+                              layout: { duration: 0.25, ease: EASE_OUT },
+                            }}
+                          >
+                            {!usingEircode ? (
+                              <AddressAutocomplete
+                                value={values.address}
+                                error={error("address")}
+                                onBlur={bind("address").onBlur}
+                                onType={(text) => {
+                                  setField("address", text);
+                                  setField("addressPick", null);
+                                }}
+                                onSelect={(text, location) =>
+                                  setField("addressPick", { text, location })
+                                }
+                              />
+                            ) : (
+                              <>
+                                <FormField
+                                  name="eircode"
+                                  label="Eircode"
+                                  error={error("eircode")}
+                                  hint={
+                                    lookup.status === "idle"
+                                      ? "Seven characters, for example E91 F7Y0."
+                                      : undefined
+                                  }
+                                >
+                                  {(props) => (
+                                    <input
+                                      {...props}
+                                      type="text"
+                                      autoComplete="postal-code"
+                                      autoCapitalize="characters"
+                                      placeholder="E91 F7Y0"
+                                      {...bind("eircode", formatEircode)}
+                                    />
+                                  )}
+                                </FormField>
+                                <EircodeResults
+                                  status={lookup.status}
+                                  addresses={lookup.addresses}
+                                  selected={selectedAddress}
+                                  onSelect={(address) =>
+                                    setField("eircodeAddress", address)
+                                  }
+                                  error={
+                                    needsSelection && !selectedAddress
+                                      ? "Please select your address."
+                                      : undefined
+                                  }
+                                />
+                              </>
+                            )}
+
+                            {(outOfRange || distanceFailed) && (
+                              <div
+                                role="alert"
+                                className="mt-3 rounded-xl bg-brand-red/10 px-4 py-3 text-sm font-semibold text-brand-red"
                               >
-                                <option value="">Choose your distance</option>
-                                {distanceOptions.map((option) => (
-                                  <option
-                                    key={option.value}
-                                    value={option.value}
-                                  >
-                                    {option.label}
-                                  </option>
-                                ))}
-                              </select>
-                              <ChevronDownIcon className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2" />
-                            </div>
-                          )}
-                        </FormField>
-                        <FormField
-                          name="address"
-                          label="House number and street"
-                          error={error("address")}
-                        >
-                          {(props) => (
-                            <textarea
-                              {...props}
-                              rows={2}
-                              autoComplete="street-address"
-                              placeholder="House 12, Street 4"
-                              {...bind("address")}
-                            />
-                          )}
-                        </FormField>
-                        <FormField
-                          name="landmark"
-                          label="Landmark or delivery instructions"
-                          optional
-                        >
-                          {(props) => (
-                            <input
-                              {...props}
-                              type="text"
-                              placeholder="Near the green gate, ring the bell"
-                              {...bind("landmark")}
-                            />
-                          )}
-                        </FormField>
+                                <p>
+                                  {outOfRange
+                                    ? outOfRangeMessage
+                                    : failedMessage}
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setField("type", "collection")
+                                  }
+                                  className="mt-2 font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red"
+                                >
+                                  Switch to collection
+                                </button>
+                              </div>
+                            )}
+                          </m.div>
+
+                          <m.div
+                            layout="position"
+                            transition={{
+                              layout: { duration: 0.25, ease: EASE_OUT },
+                            }}
+                          >
+                            <FormField
+                              name="landmark"
+                              label="Landmark or delivery instructions"
+                              optional
+                            >
+                              {(props) => (
+                                <input
+                                  {...props}
+                                  type="text"
+                                  placeholder="Near the green gate, ring the bell"
+                                  {...bind("landmark")}
+                                />
+                              )}
+                            </FormField>
+                          </m.div>
+                        </MaxMotion>
                       </div>
                     </Collapse>
-
                     <Collapse show={!isDelivery}>
                       <div className="mb-4 flex gap-3 rounded-xl bg-cream px-4 py-4">
                         <PinIcon className="mt-0.5 size-5 shrink-0 text-brand-red" />
