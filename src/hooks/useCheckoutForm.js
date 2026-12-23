@@ -1,19 +1,21 @@
-import { useCallback, useMemo, useState } from 'react';
-import { FIELD_ORDER, validateCheckout } from '../utils/checkoutValidation';
+import { useCallback, useMemo, useState } from "react";
+import { FIELD_ORDER, validateCheckout } from "../utils/checkoutValidation";
 
 const INITIAL_VALUES = {
-  type: 'delivery',
-  name: '',
-  phone: '',
-  distance: '',
-  address: '',
-  landmark: '',
-  notes: '',
-  payment: 'cash',
-  cardName: '',
-  cardNumber: '',
-  cardExpiry: '',
-  cardCvc: '',
+  type: "delivery",
+  name: "",
+  phone: "",
+  addressMode: "address",
+  address: "",
+  eircode: "",
+  address: "",
+  landmark: "",
+  notes: "",
+  payment: "cash",
+  cardName: "",
+  cardNumber: "",
+  cardExpiry: "",
+  cardCvc: "",
 };
 
 export function useCheckoutForm() {
@@ -21,8 +23,17 @@ export function useCheckoutForm() {
   const [touched, setTouched] = useState({});
   const errors = useMemo(() => validateCheckout(values), [values]);
 
-  const setField = useCallback((name, value) => setValues((current) => ({ ...current, [name]: value })), []);
-  const touch = useCallback((name) => setTouched((current) => (current[name] ? current : { ...current, [name]: true })), []);
+  const setField = useCallback(
+    (name, value) => setValues((current) => ({ ...current, [name]: value })),
+    [],
+  );
+  const touch = useCallback(
+    (name) =>
+      setTouched((current) =>
+        current[name] ? current : { ...current, [name]: true },
+      ),
+    [],
+  );
 
   // Errors only show once a field has been left or the form was submitted.
   const error = (name) => (touched[name] ? errors[name] : undefined);
@@ -38,7 +49,10 @@ export function useCheckoutForm() {
   const validateAll = () => {
     const invalid = Object.keys(errors);
     if (invalid.length === 0) return null;
-    setTouched((current) => ({ ...current, ...Object.fromEntries(invalid.map((name) => [name, true])) }));
+    setTouched((current) => ({
+      ...current,
+      ...Object.fromEntries(invalid.map((name) => [name, true])),
+    }));
     return FIELD_ORDER.find((name) => errors[name]) ?? invalid[0];
   };
 
