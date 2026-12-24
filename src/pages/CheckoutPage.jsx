@@ -1,104 +1,67 @@
 import { AnimatePresence, m } from "motion/react";
 import { useEffect, useState } from "react";
-import AddressAutocomplete from "../components/checkout/AddressAutocomplete";
-import AddressTypeToggle from "../components/checkout/AddressTypeToggle";
 import CheckoutSection from "../components/checkout/CheckoutSection";
-import EircodeResults from "../components/checkout/EircodeResults";
 import FormField from "../components/checkout/FormField";
 import OrderConfirmation from "../components/checkout/OrderConfirmation";
 import OrderSummary from "../components/checkout/OrderSummary";
-import OrderTypeSelector from "../components/checkout/OrderTypeSelector";
 import PaymentSelector from "../components/checkout/PaymentSelector";
 import Button from "../components/ui/Button";
 import PageHeader from "../components/ui/PageHeader";
-import { PinIcon } from "../components/ui/icons";
 import { visitContent } from "../data/content";
 import { useCart } from "../hooks/useCart";
 import { useCartDrawer } from "../hooks/useCartDrawer";
 import { useCheckoutForm } from "../hooks/useCheckoutForm";
-import { useDeliveryDistance } from "../hooks/useDeliveryDistance";
-import { useEircodeLookup } from "../hooks/useEircodeLookup";
-import Collapse from "../motion/Collapse";
-import MaxMotion from "../motion/MaxMotion";
+import { useCheckoutOrder } from "../hooks/useCheckoutOrder";
 import { EASE_OUT } from "../motion/tokens";
-import { getEircodeLocation } from "../services/eircodeService";
 import { submitOrder } from "../services/orderService";
-import { formatEircode } from "../utils/checkoutValidation";
+import {
+  applyFormat,
+  formatName,
+  formatNotes,
+  formatPhone,
+} from "../utils/customerFields";
 import { getTotals, maxKm, meetsMinimum } from "../utils/pricing";
 
 export default function CheckoutPage() {
   const { items, subtotal, clearCart } = useCart();
   const { open: openCart } = useCartDrawer();
-  const form = useCheckoutForm();
-  const { values, bind, error, setField } = form;
+  const { type, confirmed, status, km, setType, openOrderModal } = useCheckoutOrder();
+  const form = useCheckoutForm(type);
+  const { values, bind, error } = form;
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [confirmedOrder, setConfirmedOrder] = useState(null);
-  const [needsSelection, setNeedsSelection] = useState(false);
 
-  const canOrder = meetsMinimum(values.type, subtotal);
-  const isDelivery = values.type === "delivery";
-  const usingEircode = values.addressMode === "eircode";
+  const canOrder = meetsMinimum(type, subtotal);
+  const isDelivery = type === "delivery";
+  const totals = getTotals(type, subtotal, km);
 
-  const lookup = useEircodeLookup(values.eircode, isDelivery && usingEircode);
-  // One result is chosen automatically. With several, the customer picks one.
-  const selectedAddress =
-    lookup.addresses.length === 1
-      ? lookup.addresses[0]
-      : lookup.addresses.includes(values.eircodeAddress)
-        ? values.eircodeAddress
+  const addressProblem =
+    status === "outOfRange"
+      ? `This address is outside our ${maxKm} km delivery area.`
+      : status === "failed"
+        ? `We couldn't check the distance. Change your address, choose collection or call us on ${visitContent.phone.display}.`
         : "";
 
-  // The place we measure to: from the Eircode, or from the chosen suggestion.
-  const pickedLocation =
-    values.addressPick?.text === values.address
-      ? values.addressPick.location
-      : null;
-  const eircodeLocation =
-    lookup.status === "done"
-      ? getEircodeLocation(values.eircode.trim())
-      : null;
-  const destination = !isDelivery
-    ? null
-    : usingEircode
-      ? eircodeLocation
-      : pickedLocation;
-
-  const distance = useDeliveryDistance(destination);
-  const distanceFailed =
-    distance.status === "error" ||
-    (lookup.status === "done" && !eircodeLocation);
-  const outOfRange = distance.km > maxKm;
-  const totals = getTotals(
-    values.type,
-    subtotal,
-    outOfRange ? "" : distance.km,
-  );
-
-  const addressLabel = usingEircode
-    ? selectedAddress || values.eircode.trim()
-    : values.address;
-  const outOfRangeMessage = `${addressLabel} is outside our 10 km delivery area. Change your address or switch to collection.`;
-  const failedMessage = `We couldn't check the distance. Try another address, choose collection or call us on ${visitContent.phone.display}.`;
-
   // Changing the order type, cart or address clears an old submit error.
-  useEffect(
-    () => setSubmitError(""),
-    [
-      values.type,
-      values.address,
-      values.addressMode,
-      subtotal,
-      lookup.status,
-      distance.status,
-    ],
-  );
-  useEffect(() => setNeedsSelection(false), [values.eircode]);
+  useEffect(() => setSubmitError(""), [type, confirmed, subtotal, status]);
+
+  // Collection switches at once. Delivery only applies after the pop-up confirms an address.
+  const switchType = () => {
+    if (!type) openOrderModal("choose");
+    else if (isDelivery) setType("collection");
+    else openOrderModal("details");
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (submitting || !canOrder) return;
+
+    if (!type) {
+      openOrderModal("choose");
+      return;
+    }
 
     const firstInvalid = form.validateAll();
     if (firstInvalid) {
@@ -106,52 +69,27 @@ export default function CheckoutPage() {
       return;
     }
 
-    if (isDelivery) {
-      if (usingEircode && lookup.status !== "done") {
-        setSubmitError(
-          lookup.status === "loading"
-            ? "We're still finding your address. Please try again in a moment."
-            : `We couldn't check your Eircode. Switch to Address, choose collection or call us on ${visitContent.phone.display}.`,
-        );
-        return;
-      }
-      if (!usingEircode && !pickedLocation) {
-        setSubmitError("Please choose your address from the list.");
-        document.getElementById("field-address")?.focus();
-        return;
-      }
-      if (distanceFailed) {
-        setSubmitError(failedMessage);
-        return;
-      }
-      if (distance.status !== "done") {
-        setSubmitError(
-          "We're still checking your address. Please try again in a moment.",
-        );
-        return;
-      }
-      if (outOfRange) {
-        setSubmitError(outOfRangeMessage);
-        return;
-      }
-      if (usingEircode && !selectedAddress) {
-        setNeedsSelection(true);
-        document.getElementById("field-eircodeAddress")?.focus();
-        return;
-      }
+    if (isDelivery && status !== "ok") {
+      setSubmitError(
+        status === "checking"
+          ? "We're still checking your address. Please try again in a moment."
+          : addressProblem,
+      );
+      return;
     }
 
+    const usingEircode = confirmed?.details.mode === "eircode";
     // Card details are deliberately not part of the order object.
     const order = {
-      type: values.type,
+      type,
       customer: { name: values.name.trim(), phone: values.phone.trim() },
       address: isDelivery
         ? {
-            mode: values.addressMode,
-            street: usingEircode ? "" : values.address.trim(),
-            eircode: usingEircode ? values.eircode.trim() : "",
-            fullAddress: usingEircode ? selectedAddress : "",
-            landmark: values.landmark.trim(),
+            mode: usingEircode ? "eircode" : "address",
+            street: usingEircode ? "" : confirmed.label.trim(),
+            eircode: usingEircode ? confirmed.details.eircode.trim() : "",
+            fullAddress: usingEircode ? confirmed.label : "",
+            landmark: confirmed.landmark,
           }
         : null,
       notes: values.notes.trim(),
@@ -233,7 +171,7 @@ export default function CheckoutPage() {
           <>
             <PageHeader
               title="Checkout"
-              text="Almost there. Tell us how you would like your order."
+              text="Almost there. Add your details and payment."
             />
 
             <div className="bg-cream text-cocoa">
@@ -244,14 +182,7 @@ export default function CheckoutPage() {
                   noValidate
                   className="space-y-6"
                 >
-                  <CheckoutSection step={1} title="Order type">
-                    <OrderTypeSelector
-                      value={values.type}
-                      onChange={(type) => setField("type", type)}
-                    />
-                  </CheckoutSection>
-
-                  <CheckoutSection step={2} title="Your details">
+                  <CheckoutSection step={1} title="Your details">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <FormField
                         name="name"
@@ -264,7 +195,12 @@ export default function CheckoutPage() {
                             type="text"
                             autoComplete="name"
                             placeholder="Your name"
+                            autoCapitalize="words"
                             {...bind("name")}
+                            onChange={(event) => {
+                              applyFormat(event.target, formatName);
+                              bind("name").onChange(event);
+                            }}
                           />
                         )}
                       </FormField>
@@ -277,164 +213,41 @@ export default function CheckoutPage() {
                           <input
                             {...props}
                             type="tel"
-                            inputMode="tel"
+                            inputMode="numeric"
                             autoComplete="tel"
-                            placeholder="087 123 4567"
+                            placeholder="0871234567"
                             {...bind("phone")}
+                            onChange={(event) => {
+                              applyFormat(event.target, formatPhone);
+                              bind("phone").onChange(event);
+                            }}
+                          />
+                        )}
+                      </FormField>
+                      <FormField
+                        name="notes"
+                        label="Notes for the kitchen"
+                        optional
+                        className="sm:col-span-2"
+                      >
+                        {(props) => (
+                          <textarea
+                            {...props}
+                            rows={2}
+                            placeholder="No onions, extra napkins…"
+                            autoCapitalize="sentences"
+                            {...bind("notes")}
+                            onChange={(event) => {
+                              applyFormat(event.target, formatNotes);
+                              bind("notes").onChange(event);
+                            }}
                           />
                         )}
                       </FormField>
                     </div>
                   </CheckoutSection>
 
-                  <CheckoutSection
-                    step={3}
-                    title={isDelivery ? "Delivery address" : "Collection"}
-                  >
-                    {/* The address fields and the collection note slide past each other when the order type changes. */}
-                    <Collapse show={isDelivery}>
-                      <div className="space-y-4 pb-4">
-                        <AddressTypeToggle
-                          value={values.addressMode}
-                          onChange={(mode) => setField("addressMode", mode)}
-                        />
-
-                        <MaxMotion>
-                          <m.div
-                            layout="size"
-                            transition={{
-                              layout: { duration: 0.25, ease: EASE_OUT },
-                            }}
-                          >
-                            {!usingEircode ? (
-                              <AddressAutocomplete
-                                value={values.address}
-                                error={error("address")}
-                                onBlur={bind("address").onBlur}
-                                onType={(text) => {
-                                  setField("address", text);
-                                  setField("addressPick", null);
-                                }}
-                                onSelect={(text, location) =>
-                                  setField("addressPick", { text, location })
-                                }
-                              />
-                            ) : (
-                              <>
-                                <FormField
-                                  name="eircode"
-                                  label="Eircode"
-                                  error={error("eircode")}
-                                  hint={
-                                    lookup.status === "idle"
-                                      ? "Seven characters, for example E91 F7Y0."
-                                      : undefined
-                                  }
-                                >
-                                  {(props) => (
-                                    <input
-                                      {...props}
-                                      type="text"
-                                      autoComplete="postal-code"
-                                      autoCapitalize="characters"
-                                      placeholder="E91 F7Y0"
-                                      {...bind("eircode", formatEircode)}
-                                    />
-                                  )}
-                                </FormField>
-                                <EircodeResults
-                                  status={lookup.status}
-                                  addresses={lookup.addresses}
-                                  selected={selectedAddress}
-                                  onSelect={(address) =>
-                                    setField("eircodeAddress", address)
-                                  }
-                                  error={
-                                    needsSelection && !selectedAddress
-                                      ? "Please select your address."
-                                      : undefined
-                                  }
-                                />
-                              </>
-                            )}
-
-                            {(outOfRange || distanceFailed) && (
-                              <div
-                                role="alert"
-                                className="mt-3 rounded-xl bg-brand-red/10 px-4 py-3 text-sm font-semibold text-brand-red"
-                              >
-                                <p>
-                                  {outOfRange
-                                    ? outOfRangeMessage
-                                    : failedMessage}
-                                </p>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setField("type", "collection")
-                                  }
-                                  className="mt-2 font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red"
-                                >
-                                  Switch to collection
-                                </button>
-                              </div>
-                            )}
-                          </m.div>
-
-                          <m.div
-                            layout="position"
-                            transition={{
-                              layout: { duration: 0.25, ease: EASE_OUT },
-                            }}
-                          >
-                            <FormField
-                              name="landmark"
-                              label="Landmark or delivery instructions"
-                              optional
-                            >
-                              {(props) => (
-                                <input
-                                  {...props}
-                                  type="text"
-                                  placeholder="Near the green gate, ring the bell"
-                                  {...bind("landmark")}
-                                />
-                              )}
-                            </FormField>
-                          </m.div>
-                        </MaxMotion>
-                      </div>
-                    </Collapse>
-                    <Collapse show={!isDelivery}>
-                      <div className="mb-4 flex gap-3 rounded-xl bg-cream px-4 py-4">
-                        <PinIcon className="mt-0.5 size-5 shrink-0 text-brand-red" />
-                        <div>
-                          <p className="font-bold">{visitContent.address}</p>
-                          <p className="mt-1 text-sm text-cocoa/70">
-                            Come to the counter and give us your name when you
-                            arrive.
-                          </p>
-                        </div>
-                      </div>
-                    </Collapse>
-
-                    <FormField
-                      name="notes"
-                      label="Notes for the kitchen"
-                      optional
-                    >
-                      {(props) => (
-                        <textarea
-                          {...props}
-                          rows={2}
-                          placeholder="No onions, extra napkins…"
-                          {...bind("notes")}
-                        />
-                      )}
-                    </FormField>
-                  </CheckoutSection>
-
-                  <CheckoutSection step={4} title="Payment">
+                  <CheckoutSection step={2} title="Payment">
                     <PaymentSelector form={form} />
                   </CheckoutSection>
                 </form>
@@ -442,12 +255,16 @@ export default function CheckoutPage() {
                 <OrderSummary
                   items={items}
                   totals={totals}
-                  orderType={values.type}
+                  orderType={type}
+                  delivery={confirmed}
+                  addressProblem={addressProblem}
                   canOrder={canOrder}
                   submitting={submitting}
                   submitError={submitError}
                   onEditCart={openCart}
-                  onSwitchToCollection={() => setField("type", "collection")}
+                  onSwitchType={switchType}
+                  onChangeAddress={() => openOrderModal("details")}
+                  onSwitchToCollection={() => setType("collection")}
                 />
               </div>
             </div>
