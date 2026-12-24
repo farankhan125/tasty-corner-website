@@ -6,6 +6,7 @@ import App from './App.jsx';
 import CartDrawerProvider from './context/CartDrawerProvider.jsx';
 import CartProvider from './context/CartProvider.jsx';
 import ModifierModalProvider from './context/ModifierModalProvider.jsx';
+import OrderProvider from './context/OrderProvider.jsx';
 import FlyProvider from './motion/FlyProvider.jsx';
 import MotionProvider from './motion/MotionProvider.jsx';
 
@@ -15,11 +16,13 @@ createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <CartProvider>
           <ModifierModalProvider>
-            <CartDrawerProvider>
-              <FlyProvider>
-                <App />
-              </FlyProvider>
-            </CartDrawerProvider>
+            <OrderProvider>
+              <CartDrawerProvider>
+                <FlyProvider>
+                  <App />
+                </FlyProvider>
+              </CartDrawerProvider>
+            </OrderProvider>
           </ModifierModalProvider>
         </CartProvider>
       </BrowserRouter>
