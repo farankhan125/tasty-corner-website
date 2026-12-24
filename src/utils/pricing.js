@@ -1,5 +1,6 @@
 import { visitContent } from '../data/content';
 import { formatPrice } from './formatPrice';
+import { SERVICE_CHARGE } from '../data/prices';
 
 // All amounts are in cents.
 export const { minOrder, baseFee, baseKm, extraPerKm, maxKm } = visitContent.delivery;
@@ -19,7 +20,7 @@ export function getTotals(orderType, subtotal, distance) {
   const km = Number(distance) || null;
   const isDelivery = orderType === 'delivery';
   const deliveryFee = isDelivery ? deliveryFeeForKm(km ?? baseKm) : 0;
-  const serviceCharge = 79;
+  const serviceCharge = SERVICE_CHARGE;
   return { subtotal, serviceCharge, deliveryFee, total: subtotal + serviceCharge + deliveryFee, feeIsEstimate: isDelivery && !km };
 }
 

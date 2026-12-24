@@ -59,7 +59,7 @@ export default function AddressAutocomplete({ value, onType, onSelect, onBlur, e
     onType(item.text);
     try {
       const location = await fetchPlaceLocation(item.id, session);
-      if (pickId === latestPick.current) onSelect(item.text, location);
+      if (pickId === latestPick.current) onSelect(item.text, location, item.id);
     } catch (failure) {
       console.error(failure);
       if (pickId === latestPick.current) setPickFailed(true);

@@ -1,4 +1,5 @@
 import { menuSource, toppingsSource } from "./menuSource";
+import { EXTRA_TOPPING_PRICE, CHEESE_PRICE } from "./prices";
 import mealDealsImage from "../assets/meal-deals.jpg";
 import kidsMealImage from "../assets/kids-meal.jpg";
 import drinksImage from "../assets/drinks.jpg";
@@ -449,7 +450,6 @@ const CANS = [
   "7up-can",
 ];
 const BIG_DRINKS = ["coke-1-5l", "7up-1-5l", "diet-coke-1-5l"];
-const EXTRA_TOPPING_PRICE = 150;
 const MAX_EXTRA_TOPPINGS = 6;
 
 const toppingOptions = (priceDelta) =>
@@ -513,7 +513,7 @@ const addCheese = {
   min: 0,
   max: 1,
   options: [
-    { id: "cheese", name: "Cheese", priceDelta: 150, allergens: ["M"] },
+    { id: "cheese", name: "Cheese", priceDelta: CHEESE_PRICE, allergens: ["M"] },
   ],
 };
 

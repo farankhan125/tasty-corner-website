@@ -21,8 +21,8 @@ const bannerImage = {
 const cheeseDrip = 'M0 0H360V14H344Q336 14 336 22V31A9 9 0 0 1 318 31V22Q318 14 310 14H276Q268 14 268 22V51A11 11 0 0 1 246 51V22Q246 14 238 14H198Q190 14 190 22V23A7 7 0 0 1 176 23V22Q176 14 168 14H136Q128 14 128 22V38A12 12 0 0 1 104 38V22Q104 14 96 14H58Q50 14 50 22V28A8 8 0 0 1 34 28V22Q34 14 26 14H0Z';
 
 const orderTypes = {
-  delivery: { label: 'Delivery', icon: '🛵', time: '35–40 mins' },
-  collection: { label: 'Collection', icon: '🛍️', time: '15–20 mins' },
+  delivery: { label: 'Delivery', icon: '🛵' },
+  collection: { label: 'Collection', icon: '🛍️' },
 };
 
 // The card rises first, then its parts follow one after another.
@@ -63,22 +63,21 @@ export default function Hero() {
   const { address, delivery, hours, timeZone } = visitContent;
   const navigate = useNavigate();
   const { type, confirmed, setType, openOrderModal } = useOrder();
-  const [preview, setPreview] = useState('collection');
-  // Nothing is saved until the customer clicks, so a new visitor only sees Collection.
-  const orderType = type ?? preview;
+  // The switch only changes what the card shows. Buttons are what save the order type.
+  const [preview, setPreview] = useState(null);
+  const [seenType, setSeenType] = useState(type);
+  // If the saved type changes elsewhere (a pop-up), the card follows it again.
+  if (type !== seenType) {
+    setSeenType(type);
+    setPreview(null);
+  }
+  const orderType = preview ?? type ?? 'collection';
   const confirmedAddress = confirmed?.label;
   const confirmedLandmark = confirmed?.landmark;
-
-  const chooseType = (value) => {
-    setPreview(value);
-    // Delivery without a confirmed address is shown, but not saved.
-    setType(value === 'delivery' && !confirmed ? null : value);
-  };
 
   const editAddress = () => openOrderModal('details');
 
   const needsAddress = orderType === 'delivery' && !confirmed;
-  const selected = orderTypes[orderType];
 
   return (
     <section id="top" className="relative flex min-h-[calc(100svh-5.5rem)] flex-col">
@@ -108,7 +107,7 @@ export default function Hero() {
         >
           <svg className="block size-full">
             <defs>
-              <pattern id="hero-cheese-drip" width="360" height="128" patternUnits="userSpaceOnUse">
+              <pattern id="hero-cheese-drip" width="360" height="64" patternUnits="userSpaceOnUse">
                 <path d={cheeseDrip} fill="var(--color-brand-yellow)" />
               </pattern>
             </defs>
@@ -160,8 +159,7 @@ export default function Hero() {
                         name="heroOrderType" // separate from checkout's "orderType" radio group
                         value={value}
                         checked={orderType === value}
-                        onChange={() => chooseType(value)}
-                        onClick={() => chooseType(value)} // also saves a click on the side already shown
+                        onChange={() => setPreview(value)}
                         className="sr-only"
                       />
                       <m.span
@@ -177,16 +175,6 @@ export default function Hero() {
                   ))}
                 </div>
               </fieldset>
-              <p className="flex items-center gap-1 rounded-full border-2 border-cocoa/10 px-4 py-2 text-sm font-bold">
-                <span aria-hidden="true">🕒</span>
-                <span className="sr-only" aria-live="polite">{selected.time}</span>
-                <span aria-hidden="true">
-                  <Swap
-                    active={orderType}
-                    options={{ delivery: orderTypes.delivery.time, collection: orderTypes.collection.time }}
-                  />
-                </span>
-              </p>
               {/* Below md the tag gets its own row at the top of the card. */}
               <div className="order-first flex w-full md:order-none md:w-auto">
                 <OpenStatusTag hours={hours} timeZone={timeZone} />
@@ -234,7 +222,7 @@ export default function Hero() {
                           {confirmedLandmark && <span className="mt-1 block break-words">{confirmedLandmark}</span>}
                         </>
                       ) : (
-                        `Get your favourites delivered to your door step. Delivery starts at ${formatPrice(delivery.baseFee)}, with a ${formatPrice(delivery.minOrder)} minimum order.`
+                        `Get your favourites delivered to your door within ${delivery.maxKm} km. Delivery starts at ${formatPrice(delivery.baseFee)}, with a ${formatPrice(delivery.minOrder)} minimum order.`
                       ),
                       collection: address,
                     }}

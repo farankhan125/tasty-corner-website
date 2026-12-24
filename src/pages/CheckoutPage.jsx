@@ -25,7 +25,8 @@ import { getTotals, maxKm, meetsMinimum } from "../utils/pricing";
 export default function CheckoutPage() {
   const { items, subtotal, clearCart } = useCart();
   const { open: openCart } = useCartDrawer();
-  const { type, confirmed, status, km, setType, openOrderModal } = useCheckoutOrder();
+  const { type, confirmed, status, km, setType, openOrderModal } =
+    useCheckoutOrder();
   const form = useCheckoutForm(type);
   const { values, bind, error } = form;
 
@@ -86,6 +87,9 @@ export default function CheckoutPage() {
       address: isDelivery
         ? {
             mode: usingEircode ? "eircode" : "address",
+            placeId: usingEircode
+              ? ""
+              : (confirmed.details.pick?.placeId ?? ""),
             street: usingEircode ? "" : confirmed.label.trim(),
             eircode: usingEircode ? confirmed.details.eircode.trim() : "",
             fullAddress: usingEircode ? confirmed.label : "",

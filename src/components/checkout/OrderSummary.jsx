@@ -1,3 +1,4 @@
+import { visitContent } from "../../data/content";
 import AnimatedNumber from "../../motion/AnimatedNumber";
 import Collapse from "../../motion/Collapse";
 import { Reveal } from "../../motion/Reveal";
@@ -56,6 +57,10 @@ function OrderDetails({ orderType, delivery, addressProblem, disabled, onSwitchT
           <p className="break-words">{delivery?.label}</p>
           {delivery?.landmark && <p className="mt-1 break-words">{delivery.landmark}</p>}
         </div>
+      </Collapse>
+
+      <Collapse show={orderType === "collection"}>
+        <p className="break-words pt-1 leading-snug text-cocoa/70">{visitContent.address}</p>
       </Collapse>
 
       <Collapse show={Boolean(addressProblem)}>

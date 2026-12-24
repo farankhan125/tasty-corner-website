@@ -14,7 +14,7 @@ const contactLink =
   'inline-flex items-center gap-2 transition-colors hover:text-brand-yellow focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-yellow';
 
 export default function Visit() {
-  const { heading, text, timeZone, hours, delivery, address, phone, whatsapp, directionsHref, image } =
+  const { heading, text, timeZone, hours, delivery, address, phone, directionsHref, image } =
     visitContent;
 
   return (

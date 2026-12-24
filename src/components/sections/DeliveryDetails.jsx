@@ -157,7 +157,7 @@ export default function DeliveryDetails({ onSwitchToCollection, onConfirm }) {
             setAddress(text);
             setPick(null);
           }}
-          onSelect={(text, location) => setPick({ text, location })}
+          onSelect={(text, location, placeId) => setPick({ text, location, placeId })}
         />
       </div>
 

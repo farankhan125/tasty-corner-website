@@ -1,7 +1,8 @@
+import { DELIVERY } from "./prices";
 import { menuItems } from "./menu";
 
 // All copy lives here so components stay clean.
-// Real details: address, phone, opening hours and delivery rules. Samples (marked below): reviews and delivery apps.
+// Real details: address, phone, opening hours and delivery rules.
 
 export const siteConfig = {
   name: "The Tasty Corner",
@@ -63,66 +64,6 @@ export const bestSellersContent = {
 // Derived from the menu: set `bestseller` for an item in data/menu.js (the BESTSELLERS list) to feature it here.
 export const bestSellers = menuItems.filter((item) => item.bestseller);
 
-export const deliveryPartnersContent = {
-  heading: "Also order on",
-};
-
-// SAMPLE: replace each href with the restaurant's own page on that platform (or remove a partner).
-// If you get an official logo later, add `logo: '/path/to/logo.svg'` and it replaces the styled text.
-export const deliveryPartners = [
-  {
-    id: "just-eat",
-    name: "Just Eat",
-    href: "https://www.just-eat.ie",
-    style: "display",
-  },
-  {
-    id: "deliveroo",
-    name: "Deliveroo",
-    href: "https://deliveroo.ie",
-    style: "sans",
-  },
-  {
-    id: "uber-eats",
-    name: "Uber Eats",
-    href: "https://www.ubereats.com/ie",
-    style: "italic",
-  },
-];
-
-export const reviewsContent = {
-  heading: "Don't just take our word for it",
-  subline: "Delivery & Collection 7 Days a Week",
-};
-
-// SAMPLE reviews: replace with real customer reviews before launch. `rating` is out of 5.
-export const reviews = [
-  {
-    id: "review-1",
-    quote:
-      "Ordered the Zinger Burger Meal and it arrived hot and on time. The chips were perfect.",
-    name: "Aoife K.",
-    area: "Powerstown",
-    rating: 5,
-  },
-  {
-    id: "review-2",
-    quote:
-      "The Spice Box is unreal. We get a Corner Crown pizza on the side every Friday night.",
-    name: "Conor M.",
-    area: "Marlfield",
-    rating: 5,
-  },
-  {
-    id: "review-3",
-    quote:
-      "Ordered online on the way over and it was ready the moment I walked in. Really handy.",
-    name: "Niamh R.",
-    area: "Clonmel",
-    rating: 5,
-  },
-];
-
 // `hours` is the single source of truth for both the table and the live open/closed tag.
 // Days are 0 (Sunday) to 6 (Saturday). Times are 24-hour "HH:MM", in `timeZone`.
 // A close time earlier than (or equal to) the open time means the restaurant closes at that time after midnight.
@@ -142,13 +83,7 @@ export const visitContent = {
     { label: "Saturday", days: [6], open: "13:00", close: "00:00" },
     { label: "Sunday", days: [0], open: "13:00", close: "23:00" },
   ],
-  delivery: {
-    minOrder: 1000,
-    baseFee: 300,
-    baseKm: 3,
-    extraPerKm: 100,
-    maxKm: 10,
-  },
+  delivery: DELIVERY,
   address: ADDRESS,
   phone: { display: "052 611 4006", href: "tel:+353526114006" },
   facebook: { href: "https://www.facebook.com/profile.php?id=61597739510057" },
@@ -205,7 +140,6 @@ export const footerContent = {
           external: true,
           icon: "tiktok",
         },
-        ,
       ],
     },
   ],
