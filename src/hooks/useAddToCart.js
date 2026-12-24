@@ -3,12 +3,14 @@ import { hasModifiers } from '../utils/modifiers';
 import { useCart } from './useCart';
 import { useFlyToCart } from './useFlyToCart';
 import { useModifierModal } from './useModifierModal';
+import { useOrder } from './useOrder';
 
-// Handles a "+" button: items with choices open the modal, simple items go straight to the cart
-// (with a small copy of the item flying to the cart). `justAdded` is true for a moment after adding.
+// Handles a "+" button. An order type is needed first. Then items with choices open the modal and
+// simple items go straight to the cart. `justAdded` is true for a moment after adding.
 export function useAddToCart(item) {
   const { addItem } = useCart();
   const { open } = useModifierModal();
+  const { requireOrderType } = useOrder();
   const fly = useFlyToCart();
   const [justAdded, setJustAdded] = useState(false);
   const timer = useRef(null);
@@ -22,13 +24,16 @@ export function useAddToCart(item) {
   }, []);
 
   const add = (event) => {
-    if (hasModifiers(item)) {
-      open(item, flash);
-      return;
-    }
-    addItem(item);
-    flash();
-    fly(event?.currentTarget, item);
+    const button = event?.currentTarget; // read now: the add may happen after the pop-up
+    requireOrderType(() => {
+      if (hasModifiers(item)) {
+        open(item, flash);
+        return;
+      }
+      addItem(item);
+      flash();
+      fly(button, item);
+    });
   };
 
   return { add, justAdded };

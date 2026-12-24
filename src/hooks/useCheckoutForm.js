@@ -1,15 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
 import { FIELD_ORDER, validateCheckout } from "../utils/checkoutValidation";
+import { customerErrors } from "../utils/customerFields";
 
 const INITIAL_VALUES = {
-  type: "delivery",
   name: "",
   phone: "",
-  addressMode: "address",
-  address: "",
-  eircode: "",
-  address: "",
-  landmark: "",
   notes: "",
   payment: "cash",
   cardName: "",
@@ -18,13 +13,19 @@ const INITIAL_VALUES = {
   cardCvc: "",
 };
 
-export function useCheckoutForm() {
-  const [values, setValues] = useState(INITIAL_VALUES);
+// `type` is the shared order type. It is only read here (for the payment wording).
+// The delivery address is confirmed in the order pop-up, so it isn't validated here.
+export function useCheckoutForm(type) {
+  const [fields, setFields] = useState(INITIAL_VALUES);
   const [touched, setTouched] = useState({});
-  const errors = useMemo(() => validateCheckout(values), [values]);
+  const values = { ...fields, type: type ?? "" };
+  const errors = useMemo(
+    () => ({ ...validateCheckout({ ...fields, type: "" }), ...customerErrors(fields) }),
+    [fields],
+  );
 
   const setField = useCallback(
-    (name, value) => setValues((current) => ({ ...current, [name]: value })),
+    (name, value) => setFields((current) => ({ ...current, [name]: value })),
     [],
   );
   const touch = useCallback(
