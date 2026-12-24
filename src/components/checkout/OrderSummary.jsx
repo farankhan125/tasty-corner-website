@@ -8,6 +8,11 @@ import { minOrder } from "../../utils/pricing";
 import Button from "../ui/Button";
 import { SpinnerIcon } from "../ui/icons";
 
+const linkButton =
+  "shrink-0 rounded-md text-sm font-bold text-brand-red underline underline-offset-4 transition-colors hover:text-maroon focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red disabled:opacity-60";
+
+const typeNames = { delivery: "Delivery", collection: "Collection" };
+
 function Row({ label, value, strong = false }) {
   return (
     <div
@@ -25,14 +30,58 @@ function Row({ label, value, strong = false }) {
   );
 }
 
+// Order type, delivery address and the switch between delivery and collection.
+function OrderDetails({ orderType, delivery, addressProblem, disabled, onSwitchType, onChangeAddress }) {
+  const action = !orderType
+    ? "Choose"
+    : orderType === "delivery"
+      ? "Switch to collection"
+      : "Switch to delivery";
+
+  return (
+    <div className="mt-3 border-t border-cocoa/10 pt-4 text-sm">
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-bold" aria-live="polite">
+          <TextSwap id={orderType ?? "none"}>
+            {typeNames[orderType] ?? "Delivery or collection?"}
+          </TextSwap>
+        </p>
+        <button type="button" onClick={onSwitchType} disabled={disabled} className={linkButton}>
+          <TextSwap id={action}>{action}</TextSwap>
+        </button>
+      </div>
+
+      <Collapse show={orderType === "delivery" && Boolean(delivery)}>
+        <div className="pt-1 leading-snug text-cocoa/70">
+          <p className="break-words">{delivery?.label}</p>
+          {delivery?.landmark && <p className="mt-1 break-words">{delivery.landmark}</p>}
+        </div>
+      </Collapse>
+
+      <Collapse show={Boolean(addressProblem)}>
+        <div role="alert" className="mt-2 rounded-xl bg-brand-red/10 px-4 py-3 font-semibold text-brand-red">
+          <p>{addressProblem}</p>
+          <button type="button" onClick={onChangeAddress} className={`mt-1 ${linkButton}`}>
+            Change address
+          </button>
+        </div>
+      </Collapse>
+    </div>
+  );
+}
+
 export default function OrderSummary({
   items,
   totals,
   orderType,
+  delivery,
+  addressProblem,
   canOrder,
   submitting,
   submitError,
   onEditCart,
+  onSwitchType,
+  onChangeAddress,
   onSwitchToCollection,
 }) {
   const shortBy = Math.max(0, minOrder - totals.subtotal);
@@ -52,11 +101,7 @@ export default function OrderSummary({
         >
           Your order
         </h2>
-        <button
-          type="button"
-          onClick={onEditCart}
-          className="rounded-md text-sm font-bold text-brand-red underline underline-offset-4 transition-colors hover:text-maroon focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red"
-        >
+        <button type="button" onClick={onEditCart} className={linkButton}>
           Edit cart
         </button>
       </div>
@@ -87,7 +132,16 @@ export default function OrderSummary({
         ))}
       </ul>
 
-      <dl className="mt-3 space-y-2 border-t border-cocoa/10 pt-4">
+      <OrderDetails
+        orderType={orderType}
+        delivery={delivery}
+        addressProblem={addressProblem}
+        disabled={submitting}
+        onSwitchType={onSwitchType}
+        onChangeAddress={onChangeAddress}
+      />
+
+      <dl className="mt-4 space-y-2 border-t border-cocoa/10 pt-4">
         <Row
           label="Subtotal"
           value={
@@ -100,32 +154,34 @@ export default function OrderSummary({
             <AnimatedNumber value={totals.serviceCharge} format={formatPrice} />
           }
         />
-        <Row
-          label={
-            <TextSwap id={orderType}>
-              {orderType === "delivery" ? "Delivery fee" : "Collection"}
-            </TextSwap>
-          }
-          value={
-            <TextSwap
-              id={
-                totals.deliveryFee > 0 ? `fee-${totals.feeIsEstimate}` : "free"
-              }
-            >
-              {totals.deliveryFee > 0 ? (
-                <>
-                  {totals.feeIsEstimate && "From "}
-                  <AnimatedNumber
-                    value={totals.deliveryFee}
-                    format={formatPrice}
-                  />
-                </>
-              ) : (
-                "Free"
-              )}
-            </TextSwap>
-          }
-        />
+        {orderType && (
+          <Row
+            label={
+              <TextSwap id={orderType}>
+                {orderType === "delivery" ? "Delivery fee" : "Collection"}
+              </TextSwap>
+            }
+            value={
+              <TextSwap
+                id={
+                  totals.deliveryFee > 0 ? `fee-${totals.feeIsEstimate}` : "free"
+                }
+              >
+                {totals.deliveryFee > 0 ? (
+                  <>
+                    {totals.feeIsEstimate && "From "}
+                    <AnimatedNumber
+                      value={totals.deliveryFee}
+                      format={formatPrice}
+                    />
+                  </>
+                ) : (
+                  "Free"
+                )}
+              </TextSwap>
+            }
+          />
+        )}
         <div className="pt-2">
           <Row
             label="Total"
