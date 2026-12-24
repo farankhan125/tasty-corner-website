@@ -1,10 +1,12 @@
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { useAnimate } from "motion/react-mini"; // the small (2 KB) version is enough for the cart bump
+import { useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { navLinks, siteConfig } from "../../data/content";
 import { useCart } from "../../hooks/useCart";
 import { useArrivalValue } from "../../hooks/useArrivalValue";
 import { useCartDrawer } from "../../hooks/useCartDrawer";
+import { useOrder } from "../../hooks/useOrder";
 import { EASE_OUT, SPRING_POP, fadeUp, stagger } from "../../motion/tokens";
 import Button from "../ui/Button";
 import { CartIcon, CloseIcon, MenuIcon } from "../ui/icons";
@@ -79,6 +81,13 @@ export default function Navbar() {
   const { itemCount } = useCart();
   const shownCount = useArrivalValue(itemCount); // changes when a flying item lands
   const { open: openCart } = useCartDrawer();
+  const { openOrderModal } = useOrder();
+  const navigate = useNavigate();
+
+  const handleOrderNow = () => {
+    setOpen(false);
+    openOrderModal("choose", () => navigate("/menu"));
+  };
 
   return (
     <header className="relative z-20 bg-brand-red">
@@ -118,7 +127,9 @@ export default function Navbar() {
           </button>
 
           <div className="hidden lg:inline-flex">
-            <Button href="/menu">Order now</Button>
+            <Button as="button" type="button" onClick={handleOrderNow} aria-haspopup="dialog">
+              Order now
+            </Button>
           </div>
 
           <button
@@ -178,8 +189,10 @@ export default function Navbar() {
               ))}
             </m.ul>
             <Button
-              href="/menu"
-              onClick={() => setOpen(false)}
+              as="button"
+              type="button"
+              onClick={handleOrderNow}
+              aria-haspopup="dialog"
               className="mt-5 w-full sm:hidden"
             >
               Order now
