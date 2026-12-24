@@ -21,7 +21,7 @@ export const navLinks = [
 
 export const menuPageContent = {
   heading: "Our menu",
-  text: "Made fresh to order. Choose delivery or collection at checkout.",
+  text: "Made fresh to order. Big flavours, loaded favourites, and something for every craving.",
 };
 
 export const heroContent = {
