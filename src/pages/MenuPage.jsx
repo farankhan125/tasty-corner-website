@@ -1,5 +1,6 @@
 import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import CategoryStrip from '../components/menu/CategoryStrip';
 import MenuCard from '../components/menu/MenuCard';
 import SortSelect from '../components/menu/SortSelect';
@@ -23,9 +24,25 @@ const matches = (item, query) =>
   categoriesById[item.categoryId].name.toLowerCase().includes(query);
 
 export default function MenuPage() {
-  const [activeCategory, setActiveCategory] = useState('all');
+  // Links such as /menu?category=pizzas open on that category.
+  const { key, search } = useLocation();
+  const requested = new URLSearchParams(search).get('category');
+  const linked = Object.hasOwn(categoriesById, requested) ? requested : 'all';
+
+  const [activeCategory, setActiveCategory] = useState(linked);
   const [sort, setSort] = useState('menu');
   const [query, setQuery] = useState('');
+
+  // Follow a link clicked while already on the menu, even the same one twice.
+  const [seenKey, setSeenKey] = useState(key);
+  if (key !== seenKey) {
+    setSeenKey(key);
+    setActiveCategory(linked);
+    setQuery('');
+  }
+  useEffect(() => {
+    if (linked !== 'all') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [key, linked]);
 
   // For the first second the page is still fading in, so the first cards wait a little before sliding.
   const [intro, setIntro] = useState(true);

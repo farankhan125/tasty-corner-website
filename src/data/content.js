@@ -14,7 +14,7 @@ export const siteConfig = {
 //  - Contact scrolls to the very end of the footer, on whatever page the visitor is on (#footer).
 export const navLinks = [
   { label: "Menu", href: "/menu" },
-  { label: "Deals", href: "/menu" },
+  { label: "Deals", href: "/menu?category=meal-deals" },
   { label: "Location", href: "/#contact" },
   { label: "Timings", href: "/#contact" },
   { label: "Contact", href: "#footer" },
@@ -105,9 +105,9 @@ export const footerContent = {
       title: "Order",
       links: [
         { label: "Menu", href: "/menu" },
-        { label: "Deals", href: "/menu" },
-        { label: "Pizzas", href: "/menu" },
-        { label: "Burgers", href: "/menu" },
+        { label: "Deals", href: "/menu?category=meal-deals" },
+        { label: "Pizzas", href: "/menu?category=pizzas" },
+        { label: "Burgers", href: "/menu?category=burgers" },
       ],
     },
     {
@@ -170,4 +170,6 @@ export const footerContent = {
   ],
   copyright: `© ${new Date().getFullYear()} The Tasty Corner`,
   note: "Made fresh, delivered fast",
+  // The company that built the website.
+  poweredBy: { name: "CallAutomate AI", href: "https://callautomate.ai/" },
 };

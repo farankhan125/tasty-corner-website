@@ -1,5 +1,5 @@
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
-import { useAnimate } from "motion/react-mini"; // the small (2 KB) version is enough for the cart bump
+import { useAnimate } from "motion/react-mini";
 import { useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { navLinks, siteConfig } from "../../data/content";
@@ -81,12 +81,13 @@ export default function Navbar() {
   const { itemCount } = useCart();
   const shownCount = useArrivalValue(itemCount); // changes when a flying item lands
   const { open: openCart } = useCartDrawer();
-  const { openOrderModal } = useOrder();
+  const { requireOrderType } = useOrder();
   const navigate = useNavigate();
 
   const handleOrderNow = () => {
     setOpen(false);
-    openOrderModal("choose", () => navigate("/menu"));
+    // Asks for delivery or collection only if neither has been chosen yet.
+    requireOrderType(() => navigate("/menu"));
   };
 
   return (

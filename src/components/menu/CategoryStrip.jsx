@@ -1,5 +1,5 @@
 import { m } from 'motion/react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { EASE_OUT, SPRING_SOFT } from '../../motion/tokens';
 import { ChevronLeftIcon, ChevronRightIcon } from '../ui/icons';
 
@@ -10,6 +10,16 @@ const arrowStyles =
 
 export default function CategoryStrip({ categories, activeId, onSelect }) {
   const scroller = useRef(null);
+  // Brings the selected category into view in the sideways list (matters on phones).
+  useEffect(() => {
+    const list = scroller.current;
+    const button = list?.querySelector('[aria-pressed="true"]');
+    if (!button) return;
+    const box = list.getBoundingClientRect();
+    const item = button.getBoundingClientRect();
+    list.scrollBy({ left: item.left + item.width / 2 - (box.left + box.width / 2), behavior: 'smooth' });
+  }, [activeId]);
+
   const scrollByPage = (direction) =>
     scroller.current?.scrollBy({ left: direction * 320, behavior: 'smooth' });
 

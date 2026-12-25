@@ -6,7 +6,8 @@ const items = new Map(menuSource.map((item) => [slug(item.name), item]));
 
 const option = (name, price = 0) => [slug(name), { name, price }];
 const category = (c) =>
-  new Map(menuSource.filter((i) => i.category === c).map((i) => option(i.name.replace(/ \(4 oz\)$/, ''))));
+  new Map(menuSource.filter((i) => i.category === c)
+    .map((i) => [slug(i.name), { name: i.name.replace(/ \(4 oz\)$/, ''), price: 0 }]));
 const named = (...names) => new Map(names.map((n) => option(n)));
 const toppings = (price) => new Map(toppingsSource.map((t) => option(t.name, price)));
 const group = (label, min, max, options, repeat = false) => ({ label, min, max, options, repeat });
