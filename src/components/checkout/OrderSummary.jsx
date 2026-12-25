@@ -82,6 +82,7 @@ export default function OrderSummary({
   delivery,
   addressProblem,
   canOrder,
+  closedText,
   submitting,
   submitError,
   onEditCart,
@@ -230,12 +231,14 @@ export default function OrderSummary({
         type="submit"
         form="checkout-form"
         size="lg"
-        disabled={!canOrder || submitting}
+        disabled={Boolean(closedText) || !canOrder || submitting}
         className="mt-5 w-full"
       >
         {submitting && <SpinnerIcon className="mr-2 size-5 animate-spin" />}
-        <TextSwap id={submitting ? "loading" : "ready"}>
-          {submitting ? (
+        <TextSwap id={closedText ? "closed" : submitting ? "loading" : "ready"}>
+          {closedText ? (
+            closedText
+          ) : submitting ? (
             "Placing order…"
           ) : (
             <>

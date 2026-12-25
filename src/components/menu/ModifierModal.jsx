@@ -5,6 +5,7 @@ import { useCart } from '../../hooks/useCart';
 import { useFlyToCart } from '../../hooks/useFlyToCart';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useModalDialog } from '../../hooks/useModalDialog';
+import { getShopStatus, useShopStatus } from '../../hooks/useShopStatus';
 import AnimatedNumber from '../../motion/AnimatedNumber';
 import TextSwap from '../../motion/TextSwap';
 import { EASE_OUT, SPRING_SOFT, stagger } from '../../motion/tokens';
@@ -16,6 +17,7 @@ import {
   modifiersTotal,
   resolveGroups,
 } from '../../utils/modifiers';
+import { closedMessage } from '../../utils/openingHours';
 import Button from '../ui/Button';
 import ItemPhoto from '../ui/ItemPhoto';
 import { CloseIcon } from '../ui/icons';
@@ -42,6 +44,7 @@ const dialog = {
 export default function ModifierModal({ item, onAdded, onClose }) {
   const { addItem } = useCart();
   const fly = useFlyToCart();
+  const shop = useShopStatus();
   const isDesktop = useMediaQuery('(min-width: 40rem)');
   const { closing, requestClose, dialogProps, handleAnimationComplete } = useModalDialog(onClose);
   const groups = useMemo(() => resolveGroups(item), [item]);
@@ -81,7 +84,7 @@ export default function ModifierModal({ item, onAdded, onClose }) {
   const total = item.price + modifiersTotal(modifiers);
 
   const handleAdd = (event) => {
-    if (firstIncomplete || closing) return;
+    if (firstIncomplete || closing || !getShopStatus().isOpen) return;
     addItem(item, modifiers);
     onAdded?.();
     fly(event.currentTarget, item, { delay: 0.25 }); // starts once the pop-up has left the screen
@@ -144,9 +147,11 @@ export default function ModifierModal({ item, onAdded, onClose }) {
               <div className="mt-7 rounded-xl bg-white px-4 py-3 text-sm">
                 <p className="font-bold">Allergens</p>
                 <p className="mt-1 leading-snug text-cocoa/75">{allergenLabels(item.allergens).join(', ')}</p>
-                <p className="mt-2 text-xs leading-snug text-cocoa/60">
-                  Toppings, sides and extras you choose may add others, shown under each option.
-                </p>
+                {groups.length > 0 && (
+                  <p className="mt-2 text-xs leading-snug text-cocoa/60">
+                    Toppings, sides and extras you choose may add others, shown under each option.
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -164,13 +169,15 @@ export default function ModifierModal({ item, onAdded, onClose }) {
             type="button"
             size="lg"
             onClick={handleAdd}
-            disabled={Boolean(firstIncomplete)}
+            disabled={!shop.isOpen || Boolean(firstIncomplete)}
             className="flex-1"
           >
             <TextSwap
-              id={firstIncomplete ? `${firstIncomplete.id}-${countSelected(selection[firstIncomplete.id])}` : 'ready'}
+              id={!shop.isOpen ? 'closed' : firstIncomplete ? `${firstIncomplete.id}-${countSelected(selection[firstIncomplete.id])}` : 'ready'}
             >
-              {firstIncomplete
+              {!shop.isOpen
+                ? closedMessage(shop)
+                : firstIncomplete
                 ? missingMessage(firstIncomplete, countSelected(selection[firstIncomplete.id]))
                 : 'Add to cart'}
             </TextSwap>

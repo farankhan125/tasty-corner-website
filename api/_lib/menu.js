@@ -67,7 +67,7 @@ export function priceLine(id, modifiers) {
     counts[m.groupId] = (counts[m.groupId] ?? 0) + m.quantity;
     if (counts[m.groupId] > g.max) return null;
     price += choice.price * m.quantity;
-    for (let i = 0; i < m.quantity; i += 1) options.push(g.label, choice.name);
+    for (let i = 0; i < m.quantity; i += 1) options.push(choice.name);
   }
 
   const complete = Object.entries(groups).every(([key, g]) => (counts[key] ?? 0) >= g.min);

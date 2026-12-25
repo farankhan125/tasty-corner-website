@@ -1,4 +1,5 @@
 import { DELIVERY } from "./prices";
+import { HOURS, TIME_ZONE } from "./hours";
 import { menuItems } from "./menu";
 
 // All copy lives here so components stay clean.
@@ -76,13 +77,8 @@ const ADDRESS =
 export const visitContent = {
   heading: "Pick up or get it delivered",
   text: "Everything is made fresh to order. So collect from our counter or have it brought to your door.",
-  timeZone: "Europe/Dublin",
-  hours: [
-    { label: "Mon – Thu", days: [1, 2, 3, 4], open: "16:00", close: "23:00" },
-    { label: "Friday", days: [5], open: "16:00", close: "00:00" },
-    { label: "Saturday", days: [6], open: "13:00", close: "00:00" },
-    { label: "Sunday", days: [0], open: "13:00", close: "23:00" },
-  ],
+  timeZone: TIME_ZONE,
+  hours: HOURS,
   delivery: DELIVERY,
   address: ADDRESS,
   phone: { display: "052 611 4006", href: "tel:+353526114006" },

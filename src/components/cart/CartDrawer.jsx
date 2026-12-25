@@ -2,10 +2,12 @@ import { AnimatePresence, m } from 'motion/react';
 import { visitContent } from '../../data/content';
 import { useCart } from '../../hooks/useCart';
 import { useModalDialog } from '../../hooks/useModalDialog';
+import { useShopStatus } from '../../hooks/useShopStatus';
 import AnimatedNumber from '../../motion/AnimatedNumber';
 import TextSwap from '../../motion/TextSwap';
 import { EASE_OUT, SPRING_SOFT, fadeUp, stagger } from '../../motion/tokens';
 import { formatPrice } from '../../utils/formatPrice';
+import { closedMessage } from '../../utils/openingHours';
 import Button from '../ui/Button';
 import { CartIcon, CloseIcon } from '../ui/icons';
 import CartLine from './CartLine';
@@ -16,6 +18,7 @@ export default function CartDrawer({ onClose }) {
   const { items, itemCount, subtotal, increaseItem, decreaseItem, removeItem } = useCart();
   const { closing, requestClose, dialogProps, handleAnimationComplete } = useModalDialog(onClose);
 
+  const shop = useShopStatus();
   const isEmpty = items.length === 0;
 
   return (
@@ -93,6 +96,7 @@ export default function CartDrawer({ onClose }) {
                     <CartLine
                       key={line.lineId}
                       line={line}
+                      closed={!shop.isOpen}
                       onIncrease={increaseItem}
                       onDecrease={decreaseItem}
                       onRemove={removeItem}
@@ -108,6 +112,11 @@ export default function CartDrawer({ onClose }) {
                     <AnimatedNumber value={subtotal} format={formatPrice} />
                   </span>
                 </div>
+                {!shop.isOpen && (
+                  <p role="status" className="mt-2 rounded-xl bg-brand-red/10 px-3 py-2 text-sm font-bold text-brand-red">
+                    {closedMessage(shop)}
+                  </p>
+                )}
                 <p className="mt-1.5 text-xs text-cocoa/60">
                   Delivery fee is added at checkout.
                   {subtotal < minOrder && ` Delivery orders start at ${formatPrice(minOrder)}.`}

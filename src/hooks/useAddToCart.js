@@ -4,6 +4,7 @@ import { useCart } from './useCart';
 import { useFlyToCart } from './useFlyToCart';
 import { useModifierModal } from './useModifierModal';
 import { useOrder } from './useOrder';
+import { getShopStatus } from './useShopStatus';
 
 // Handles a "+" button. An order type is needed first. Then items with choices open the modal and
 // simple items go straight to the cart. `justAdded` is true for a moment after adding.
@@ -25,6 +26,11 @@ export function useAddToCart(item) {
 
   const add = (event) => {
     const button = event?.currentTarget; // read now: the add may happen after the pop-up
+    // Closed: every item opens its pop-up, where the button says we're closed.
+    if (!getShopStatus().isOpen) {
+      open(item);
+      return;
+    }
     requireOrderType(() => {
       if (hasModifiers(item)) {
         open(item, flash);

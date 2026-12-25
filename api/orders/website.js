@@ -1,6 +1,8 @@
 import { priceLine } from "../_lib/menu.js";
 import { checkDelivery } from "../_lib/delivery.js";
 import { SERVICE_CHARGE, DELIVERY } from "../../src/data/prices.js";
+import { HOURS, TIME_ZONE } from "../../src/data/hours.js";
+import { getOpenStatus } from "../../src/utils/openingHours.js";
 
 const text = (v) => (typeof v === "string" ? v.trim() : "");
 const fail = (reason) => {
@@ -93,6 +95,11 @@ export default async function handler(req, res) {
     posOrder = toPosOrder(req.body);
   } catch (error) {
     return res.status(400).json({ ok: false, error: error.message });
+  }
+
+  // No orders outside opening hours, whatever the browser says
+  if (!getOpenStatus(HOURS, TIME_ZONE).isOpen) {
+    return res.status(409).json({ ok: false, error: "We are closed" });
   }
 
   // The server finds the address and works out the fee itself

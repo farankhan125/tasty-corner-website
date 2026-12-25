@@ -8,7 +8,7 @@ const stepperButton =
   'grid size-8 place-items-center rounded-full border-2 border-cocoa/20 bg-white text-cocoa transition-colors hover:border-brand-red hover:text-brand-red focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red';
 
 // Lines slide open when added and collapse when removed, so the lines below glide up to fill the gap.
-export default function CartLine({ line, onIncrease, onDecrease, onRemove }) {
+export default function CartLine({ line, closed, onIncrease, onDecrease, onRemove }) {
   const choices = formatModifiers(line.modifiers);
 
   return (
@@ -60,9 +60,10 @@ export default function CartLine({ line, onIncrease, onDecrease, onRemove }) {
             <m.button
               type="button"
               onClick={() => onIncrease(line.lineId)}
+              disabled={closed}
               aria-label={`Increase quantity of ${line.name}`}
               whileTap={{ scale: 0.85 }}
-              className="grid size-8 place-items-center rounded-full bg-brand-yellow text-cocoa shadow-[0_2px_0_rgba(0,0,0,0.2)] transition-colors hover:bg-[#ffd83d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red"
+              className="grid size-8 place-items-center rounded-full bg-brand-yellow text-cocoa shadow-[0_2px_0_rgba(0,0,0,0.2)] transition-colors hover:bg-[#ffd83d] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red"
             >
               <PlusIcon className="size-4" />
             </m.button>

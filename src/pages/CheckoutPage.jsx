@@ -12,6 +12,7 @@ import { useCart } from "../hooks/useCart";
 import { useCartDrawer } from "../hooks/useCartDrawer";
 import { useCheckoutForm } from "../hooks/useCheckoutForm";
 import { useCheckoutOrder } from "../hooks/useCheckoutOrder";
+import { getShopStatus, useShopStatus } from "../hooks/useShopStatus";
 import { EASE_OUT } from "../motion/tokens";
 import { submitOrder } from "../services/orderService";
 import {
@@ -20,6 +21,7 @@ import {
   formatNotes,
   formatPhone,
 } from "../utils/customerFields";
+import { closedMessage } from "../utils/openingHours";
 import { getTotals, maxKm, meetsMinimum } from "../utils/pricing";
 
 export default function CheckoutPage() {
@@ -28,6 +30,7 @@ export default function CheckoutPage() {
   const { type, confirmed, status, km, setType, openOrderModal } =
     useCheckoutOrder();
   const form = useCheckoutForm(type);
+  const shop = useShopStatus();
   const { values, bind, error } = form;
 
   const [submitting, setSubmitting] = useState(false);
@@ -57,7 +60,7 @@ export default function CheckoutPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (submitting || !canOrder) return;
+    if (submitting || !canOrder || !getShopStatus().isOpen) return;
 
     if (!type) {
       openOrderModal("choose");
@@ -263,6 +266,7 @@ export default function CheckoutPage() {
                   delivery={confirmed}
                   addressProblem={addressProblem}
                   canOrder={canOrder}
+                  closedText={shop.isOpen ? "" : closedMessage(shop)}
                   submitting={submitting}
                   submitError={submitError}
                   onEditCart={openCart}
