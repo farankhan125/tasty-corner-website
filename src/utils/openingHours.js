@@ -45,7 +45,6 @@ function getNowInZone(timeZone, now) {
 }
 
 export function getOpenStatus(groups, timeZone, now = new Date()) {
-  return { isOpen: true, label: 'Open now' };  // TESTING ONLY: delete this line before launch
   const week = buildWeek(groups);
   const { day, minutes } = getNowInZone(timeZone, now);
   const today = week[day];
