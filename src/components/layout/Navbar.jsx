@@ -9,7 +9,7 @@ import { useCartDrawer } from "../../hooks/useCartDrawer";
 import { useOrder } from "../../hooks/useOrder";
 import { EASE_OUT, SPRING_POP, fadeUp, stagger } from "../../motion/tokens";
 import Button from "../ui/Button";
-import { CartIcon, CloseIcon, MenuIcon } from "../ui/icons";
+import { CartIcon, CloseIcon, MenuIcon, UserIcon } from "../ui/icons";
 import Logo from "../ui/Logo";
 import SmartLink from "../ui/SmartLink";
 
@@ -115,6 +115,15 @@ export default function Navbar() {
         </ul>
 
         <div className="flex items-center gap-4">
+          <SmartLink
+            href="/login"
+            onClick={() => setOpen(false)}
+            className="rounded-md p-1.5 text-cream transition-colors hover:text-brand-yellow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow"
+            aria-label="Your account"
+          >
+            <UserIcon />
+          </SmartLink>
+
           <button
             type="button"
             onClick={openCart}

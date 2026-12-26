@@ -7,6 +7,7 @@ import { useBasketVisible } from './hooks/useBasketVisible';
 import PageTransition from './motion/PageTransition';
 import CheckoutPage from './pages/CheckoutPage';
 import HomePage from './pages/HomePage';
+import LoginPage from './pages/LoginPage';
 import MenuPage from './pages/MenuPage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -24,6 +25,7 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/menu" element={<MenuPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/login" element={<LoginPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </PageTransition>
