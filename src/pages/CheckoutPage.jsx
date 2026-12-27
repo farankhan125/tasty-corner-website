@@ -14,7 +14,7 @@ import { useCheckoutForm } from "../hooks/useCheckoutForm";
 import { useCheckoutOrder } from "../hooks/useCheckoutOrder";
 import { getShopStatus, useShopStatus } from "../hooks/useShopStatus";
 import { EASE_OUT } from "../motion/tokens";
-import { submitOrder } from "../services/orderService";
+import { startCardPayment, submitOrder } from "../services/orderService";
 import {
   applyFormat,
   formatName,
@@ -36,6 +36,13 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [confirmedOrder, setConfirmedOrder] = useState(null);
+
+  // Coming back from Stripe with the Back button must not leave the button stuck.
+  useEffect(() => {
+    const reset = () => setSubmitting(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   const canOrder = meetsMinimum(type, subtotal);
   const isDelivery = type === "delivery";
@@ -116,14 +123,18 @@ export default function CheckoutPage() {
     setSubmitting(true);
     setSubmitError("");
     try {
+      if (order.payment === "card") {
+        window.location.assign(await startCardPayment(order));
+        return; // stay in "submitting" while the browser leaves
+      }
       const { orderNumber } = await submitOrder(order);
       setConfirmedOrder({ ...order, orderNumber });
       clearCart();
+      setSubmitting(false);
     } catch {
       setSubmitError(
         "Something went wrong and your order was not placed. Please try again.",
       );
-    } finally {
       setSubmitting(false);
     }
   };

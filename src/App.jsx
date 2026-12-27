@@ -9,6 +9,7 @@ import CheckoutPage from './pages/CheckoutPage';
 import HomePage from './pages/HomePage';
 import MenuPage from './pages/MenuPage';
 import NotFoundPage from './pages/NotFoundPage';
+import OrderSuccessPage from './pages/OrderSuccessPage';
 
 export default function App() {
   const basketVisible = useBasketVisible();
@@ -24,6 +25,7 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/menu" element={<MenuPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
+            <Route path="/order/success" element={<OrderSuccessPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </PageTransition>

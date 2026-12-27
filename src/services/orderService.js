@@ -37,7 +37,7 @@ function savePending(value) {
   }
 }
 
-export async function submitOrder(order) {
+async function postOrder(url, order) {
   // placedAt changes on every click, so it doesn't count as a change to the order.
   const signature = JSON.stringify({ ...order, placedAt: undefined });
   let pending = loadPending();
@@ -47,7 +47,7 @@ export async function submitOrder(order) {
   }
   const { orderID } = pending;
 
-  const response = await fetch(WEBHOOK_URL, {
+  const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ orderID, ...order }), // card details are never in `order`
@@ -58,6 +58,21 @@ export async function submitOrder(order) {
   const result = await response.json();
   if (result.ok !== true) throw new Error('Order failed');
 
+  return { orderID, result };
+}
+
+export function clearPendingOrder() {
   savePending(null);
+}
+
+export async function submitOrder(order) {
+  const { orderID } = await postOrder(WEBHOOK_URL, order);
+  clearPendingOrder();
   return { orderNumber: orderID };
+}
+
+// Returns the Stripe payment page. The order ID is kept until payment succeeds.
+export async function startCardPayment(order) {
+  const { result } = await postOrder('/api/stripe/checkout', order);
+  return result.url;
 }

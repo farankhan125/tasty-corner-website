@@ -7,10 +7,6 @@ const INITIAL_VALUES = {
   phone: "",
   notes: "",
   payment: "cash",
-  cardName: "",
-  cardNumber: "",
-  cardExpiry: "",
-  cardCvc: "",
 };
 
 // `type` is the shared order type. It is only read here (for the payment wording).
