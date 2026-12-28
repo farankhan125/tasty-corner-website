@@ -15,8 +15,8 @@ export function useDeliveryDistance(location) {
     getDrivingDistance({ latitude, longitude }, { signal: controller.signal })
       .then((meters) => {
         if (controller.signal.aborted) return;
-        // Every started kilometre counts: 4.01 km is charged as 5 km
-        setResult({ key, status: 'done', km: Math.max(1, Math.ceil(meters / 1000)) });
+        // Unrounded, so the fee bands can start at half kilometres
+        setResult({ key, status: 'done', km: Math.max(1, meters / 1000) });
       })
       .catch((error) => {
         if (controller.signal.aborted) return;

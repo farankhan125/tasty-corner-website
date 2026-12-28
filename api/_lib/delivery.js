@@ -1,4 +1,4 @@
-import { DELIVERY } from '../../src/data/prices.js';
+import { DELIVERY, deliveryFeeForKm } from '../../src/data/prices.js';
 
 const ORIGIN = 'Hot Shots, Inner Relief Road, Knockauncourt/Powerstown Area, Clonmel, E91F7Y0';
 
@@ -55,7 +55,7 @@ export async function checkDelivery(address) {
   });
   const meters = data.routes?.[0]?.distanceMeters;
   if (meters === undefined) return null;
-  const km = Math.max(1, Math.ceil(meters / 1000));
+  const km = meters / 1000;
   if (km > DELIVERY.maxKm) return null;
-  return { address: found.address, fee: DELIVERY.baseFee + Math.max(0, km - DELIVERY.baseKm) * DELIVERY.extraPerKm };
+  return { address: found.address, fee: deliveryFeeForKm(km) };
 }

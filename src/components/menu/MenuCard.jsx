@@ -17,7 +17,7 @@ export default function MenuCard({ item, category }) {
 
       <h3 className="mt-3 font-display text-lg uppercase leading-tight text-brand-red sm:text-xl">{item.name}</h3>
       {item.description && (
-        <p className="mt-1 line-clamp-3 text-sm leading-snug text-cocoa/70">{item.description}</p>
+        <p className="mt-1 text-sm leading-snug text-cocoa/70">{item.description}</p>
       )}
 
       {item.allergens.length > 0 && (

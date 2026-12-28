@@ -69,7 +69,7 @@ export const bestSellers = menuItems.filter((item) => item.bestseller);
 // Days are 0 (Sunday) to 6 (Saturday). Times are 24-hour "HH:MM", in `timeZone`.
 // A close time earlier than (or equal to) the open time means the restaurant closes at that time after midnight.
 //
-// Delivery rules (prices in cents): minimum order €10.00. Delivery is €3.00 up to 3 km, then €1.00 for each
+// Delivery rules (prices in cents): minimum order €10.00. Delivery is €3.00 up to 3.5 km, then €1.00 for each
 // extra km, up to 10 km. There is no free-delivery amount.
 const ADDRESS =
   "Hot Shots, Inner Relief Road, Knockauncourt/Powerstown Area, Clonmel, E91F7Y0";
