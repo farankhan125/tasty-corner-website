@@ -44,8 +44,13 @@ function loadDetails() {
 }
 
 // The checkout page's delivery address section, for use inside the order pop-up.
-export default function DeliveryDetails({ onSwitchToCollection, onConfirm }) {
-  const [saved] = useState(loadDetails); // read storage once, on mount
+// `blank` starts empty and leaves the checkout draft alone (used by the account page).
+export default function DeliveryDetails({ onSwitchToCollection, onConfirm, blank = false }) {
+  const [saved] = useState(() =>
+    blank
+      ? { mode: 'address', address: '', pick: null, eircode: '', eircodeAddress: '', landmark: '' }
+      : loadDetails(),
+  ); // read storage once, on mount
   const [mode, setMode] = useState(saved.mode);
   const [address, setAddress] = useState(saved.address);
   const [pick, setPick] = useState(saved.pick); // { text, location } from the suggestions
@@ -56,6 +61,7 @@ export default function DeliveryDetails({ onSwitchToCollection, onConfirm }) {
 
   // Keep the details across refreshes. Lookup and distance results are not saved.
   useEffect(() => {
+    if (blank) return;
     try {
       localStorage.setItem(
         STORAGE_KEY,
@@ -64,7 +70,7 @@ export default function DeliveryDetails({ onSwitchToCollection, onConfirm }) {
     } catch {
       // Storage can be unavailable (private mode, full disk). The form still works for this visit.
     }
-  }, [mode, address, pick, eircode, eircodeAddress, landmark]);
+  }, [blank, mode, address, pick, eircode, eircodeAddress, landmark]);
 
   const usingEircode = mode === 'eircode';
   const lookup = useEircodeLookup(eircode, usingEircode);
@@ -192,13 +198,13 @@ export default function DeliveryDetails({ onSwitchToCollection, onConfirm }) {
       {(outOfRange || distanceFailed) && (
         <div role="alert" className="rounded-xl bg-brand-red/10 px-4 py-3 text-sm font-semibold text-brand-red">
           <p>{outOfRange ? outOfRangeMessage : failedMessage}</p>
-          <button
+          {onSwitchToCollection && <button
             type="button"
             onClick={onSwitchToCollection}
             className="mt-2 font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red"
           >
             Switch to collection
-          </button>
+          </button>}
         </div>
       )}
 

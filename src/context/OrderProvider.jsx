@@ -65,12 +65,20 @@ export default function OrderProvider({ children }) {
   const confirmDelivery = useCallback(
     (confirmed) => {
       write(CONFIRMED_KEY, JSON.stringify(confirmed));
-      write(DRAFT_KEY, JSON.stringify(confirmed.details));
+      if (!confirmed.savedId) write(DRAFT_KEY, JSON.stringify(confirmed.details));
       setOrder((current) => ({ ...current, confirmed }));
       setType('delivery');
     },
     [setType],
   );
+
+  // Removes a saved address from this device, used when logging out.
+  const forgetSaved = useCallback(() => {
+    if (!order.confirmed?.savedId) return;
+    write(CONFIRMED_KEY, null);
+    write(TYPE_KEY, null);
+    setOrder({ type: null, confirmed: null });
+  }, [order.confirmed]);
 
   const openOrderModal = useCallback((initialStep, onDone) => {
     pending.current = onDone ?? null;
@@ -93,8 +101,8 @@ export default function OrderProvider({ children }) {
   };
 
   const value = useMemo(
-    () => ({ ...order, setType, confirmDelivery, openOrderModal, requireOrderType }),
-    [order, setType, confirmDelivery, openOrderModal, requireOrderType],
+    () => ({ ...order, setType, confirmDelivery, forgetSaved, openOrderModal, requireOrderType }),
+    [order, setType, confirmDelivery, forgetSaved, openOrderModal, requireOrderType],
   );
 
   return (

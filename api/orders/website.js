@@ -1,6 +1,8 @@
 import { priceLine } from "../_lib/menu.js";
 import { checkDelivery } from "../_lib/delivery.js";
 import { SERVICE_CHARGE, DELIVERY } from "../../src/data/prices.js";
+import { savedAddress } from "../_lib/account.js";
+import { isVerified } from "../_lib/verified.js";
 import { HOURS, TIME_ZONE } from "../../src/data/hours.js";
 import { getOpenStatus } from "../../src/utils/openingHours.js";
 
@@ -84,9 +86,9 @@ function toPosOrder(order) {
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ ok: false });
 
-  const { POS_API_URL, POS_API_TOKEN } = process.env;
-  if (!POS_API_URL || !POS_API_TOKEN) {
-    console.error("POS settings are missing");
+  const { N8N_CREATE_ORDER_URL, RESTAURANT_API_SECRET } = process.env;
+  if (!N8N_CREATE_ORDER_URL || !RESTAURANT_API_SECRET) {
+    console.error("Order settings are missing");
     return res.status(500).json({ ok: false, error: "Server not configured" });
   }
 
@@ -102,16 +104,23 @@ export default async function handler(req, res) {
     return res.status(409).json({ ok: false, error: "We are closed" });
   }
 
+  let distanceKm = null;
+  let saved = null; // a saved address, read from the database
   // The server finds the address and works out the fee itself
   if (req.body.type === "delivery") {
     try {
-      const delivery = await checkDelivery(req.body.address);
+      // A saved address needs no Google lookup
+      if (req.body.address?.mode === "saved") {
+        saved = await savedAddress(req.headers.authorization, req.body.address.savedId);
+      }
+      const delivery = req.body.address?.mode === "saved" ? saved : await checkDelivery(req.body.address);
       if (!delivery || delivery.fee !== req.body.deliveryFee) {
         return res
           .status(400)
           .json({ ok: false, error: "Invalid order: delivery" });
       }
       posOrder.address = delivery.address;
+      distanceKm = delivery.km;
     } catch (error) {
       console.error("Delivery check failed", error.message);
       return res
@@ -120,26 +129,55 @@ export default async function handler(req, res) {
     }
   }
 
+  // n8n checks verification and blocks, saves the order and sends it to the POS
+  const { address, items, type, deliveryFee } = req.body;
+  const isDelivery = type === "delivery";
+  if (saved) posOrder.eircode = text(saved.eircode).replace(/\s/g, "").toUpperCase();
+  const record = {
+    orderRef: posOrder.orderId,
+    name: posOrder.name,
+    phone: posOrder.phone,
+    type,
+    address: posOrder.address ?? null,
+    eircode: posOrder.eircode ?? "",
+    placeId: isDelivery ? text(saved ? saved.placeId : address.placeId) : "",
+    landmark: isDelivery ? text(address.landmark) : "",
+    notes: text(req.body.notes),
+    // ids and choices are kept so the order can be repeated later
+    items: items.map((line, i) => ({ id: line.id, modifiers: line.modifiers ?? [], ...posOrder.items[i] })),
+    subtotal: posOrder.summary.subtotal,
+    total: posOrder.summary.total,
+    distanceKm,
+    deliveryFee: isDelivery ? euros(deliveryFee) : 0,
+  };
+
   try {
-    const response = await fetch(POS_API_URL, {
+    // A different contact number counts only if Supabase confirms it was verified.
+    if (await isVerified(req.body.contactToken, posOrder.phone)) record.verifiedPhone = posOrder.phone;
+
+    const response = await fetch(N8N_CREATE_ORDER_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${POS_API_TOKEN}`,
+        "x-restaurant-key": RESTAURANT_API_SECRET,
+        ...(req.headers.authorization && { authorization: req.headers.authorization }),
       },
-      body: JSON.stringify(posOrder),
-      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({
+        record,
+        pos: posOrder,
+        save: req.body.save === true,
+        label: saved ? saved.slot : (req.body.label ?? null),
+      }),
+      signal: AbortSignal.timeout(28000),
     });
     const data = await response.json();
-    const result = Array.isArray(data) ? data[0] : data;
-
-    if (!response.ok || result?.ok !== true || result?.confirmed !== true) {
-      console.error("POS rejected order", posOrder.orderId, response.status);
-      return res.status(502).json({ ok: false, error: "Order not accepted" });
-    }
-    return res.status(200).json({ ok: true });
+    if (data.status === "unauthorized") throw new Error("Restaurant secret rejected");
+    if (response.ok && data.ok === true) return res.status(200).json({ ok: true });
+    console.error("Order not placed", posOrder.orderId, response.status, data.status);
+    return res.status(response.ok ? 502 : response.status)
+      .json({ ok: false, status: data.status, message: data.message });
   } catch (error) {
-    console.error("POS request failed", posOrder.orderId, error.name);
-    return res.status(502).json({ ok: false, error: "POS unavailable" });
+    console.error("Order request failed", posOrder.orderId, error.message);
+    return res.status(502).json({ ok: false, status: "failed" });
   }
 }

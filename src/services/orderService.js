@@ -37,7 +37,7 @@ function savePending(value) {
   }
 }
 
-export async function submitOrder(order) {
+export async function submitOrder(order, { token, save, label, contactToken } = {}) {
   // placedAt changes on every click, so it doesn't count as a change to the order.
   const signature = JSON.stringify({ ...order, placedAt: undefined });
   let pending = loadPending();
@@ -49,14 +49,18 @@ export async function submitOrder(order) {
 
   const response = await fetch(WEBHOOK_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ orderID, ...order }), // card details are never in `order`
+    headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+    body: JSON.stringify({ orderID, ...order, save, label, contactToken }), // card details are never in `order`
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  if (!response.ok) throw new Error(`Order failed (${response.status})`);
   // The function confirms the POS accepted it.
-  const result = await response.json();
-  if (result.ok !== true) throw new Error('Order failed');
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.ok !== true) {
+    const error = new Error(`Order failed (${response.status})`);
+    error.status = result.status;
+    error.customerMessage = result.message;
+    throw error;
+  }
 
   savePending(null);
   return { orderNumber: orderID };

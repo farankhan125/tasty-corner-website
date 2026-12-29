@@ -1,6 +1,12 @@
 import { AnimatePresence, m } from "motion/react";
 import { useEffect, useState } from "react";
+import AccountOptions from "../components/checkout/AccountOptions";
 import CheckoutSection from "../components/checkout/CheckoutSection";
+import DetailsFields from "../components/checkout/DetailsFields";
+import OtpDialog from "../components/checkout/OtpDialog";
+import SavedAddresses from "../components/checkout/SavedAddresses";
+import { useAccount } from "../hooks/useAccount";
+import { useOrder } from "../hooks/useOrder";
 import FormField from "../components/checkout/FormField";
 import OrderConfirmation from "../components/checkout/OrderConfirmation";
 import OrderSummary from "../components/checkout/OrderSummary";
@@ -14,12 +20,24 @@ import { useCheckoutForm } from "../hooks/useCheckoutForm";
 import { useCheckoutOrder } from "../hooks/useCheckoutOrder";
 import { getShopStatus, useShopStatus } from "../hooks/useShopStatus";
 import { EASE_OUT } from "../motion/tokens";
+import { useSession } from "../hooks/useSession";
+import {
+  isGuest,
+  requestCode,
+  requestContactCode,
+  requestMoveCode,
+  verifyCode,
+  verifyContactCode,
+  verifyMoveCode,
+  setGuest,
+  signOut,
+  syncAccount,
+  tokenFor,
+} from "../services/authService";
 import { submitOrder } from "../services/orderService";
 import {
   applyFormat,
-  formatName,
   formatNotes,
-  formatPhone,
 } from "../utils/customerFields";
 import { closedMessage } from "../utils/openingHours";
 import { getTotals, maxKm, meetsMinimum } from "../utils/pricing";
@@ -36,6 +54,29 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [confirmedOrder, setConfirmedOrder] = useState(null);
+  const [verifying, setVerifying] = useState(null); // order waiting for a code
+  const [save, setSave] = useState(false);
+  const [label, setLabel] = useState(null);
+
+  // A logged-in customer orders with their verified number.
+  const session = useSession();
+  const accountPhone =
+    session && !isGuest() ? `0${session.user.phone.slice(-9)}` : "";
+  const { setField } = form;
+  useEffect(() => {
+    if (accountPhone) setField("phone", accountPhone);
+  }, [accountPhone, setField]);
+  const account = useAccount();
+  const { confirmDelivery } = useOrder();
+  const savedName = account?.name ?? "";
+  useEffect(() => {
+    if (savedName) setField("name", savedName);
+  }, [savedName, setField]);
+  const [phoneMode, setPhoneMode] = useState("move");
+  const [contact, setContact] = useState(null); // a verified one-off number
+  const changedNumber = Boolean(accountPhone) && values.phone !== accountPhone;
+  const usingSaved = Boolean(confirmed?.savedId);
+  const isMobile = /^08[35679]\d{7}$/.test(values.phone);
 
   const canOrder = meetsMinimum(type, subtotal);
   const isDelivery = type === "delivery";
@@ -88,7 +129,14 @@ export default function CheckoutPage() {
       type,
       customer: { name: values.name.trim(), phone: values.phone.trim() },
       address: isDelivery
-        ? {
+        ? usingSaved
+          ? {
+              mode: "saved",
+              savedId: confirmed.savedId,
+              street: confirmed.label,
+              landmark: confirmed.landmark,
+            }
+          : {
             mode: usingEircode ? "eircode" : "address",
             placeId: usingEircode
               ? ""
@@ -115,13 +163,84 @@ export default function CheckoutPage() {
 
     setSubmitting(true);
     setSubmitError("");
+    const phone = `+353${order.customer.phone.slice(1)}`;
+    if (changedNumber && !isMobile) {
+      setSubmitError("Enter a mobile number so we can send you a code.");
+      setSubmitting(false);
+      return;
+    }
+    const once = changedNumber && phoneMode === "once";
+    if (once && contact?.phone === phone) return placeOrder(order, contact.token);
+    // Landlines go straight through. Mobiles need a code for that number.
+    if (!isMobile || (await tokenFor(phone))) return placeOrder(order);
+
+    let send;
+    let verify;
+    if (once) {
+      send = () => requestContactCode(phone);
+      verify = async (code) => {
+        const token = await verifyContactCode(phone, code);
+        setContact({ phone, token });
+        setVerifying(null);
+        placeOrder(order, token);
+      };
+    } else if (changedNumber) {
+      send = () => requestMoveCode(phone);
+      verify = async (code) => {
+        await verifyMoveCode(phone, code);
+        setVerifying(null);
+        placeOrder(order);
+      };
+    } else {
+      send = () => requestCode(phone);
+      verify = async (code) => {
+        setGuest(true); // cleared after the order if they chose to save their details
+        try {
+          await verifyCode(phone, code);
+        } catch (problem) {
+          setGuest(false);
+          throw problem;
+        }
+        setVerifying(null);
+        placeOrder(order);
+      };
+    }
     try {
-      const { orderNumber } = await submitOrder(order);
+      await send();
+      setVerifying({ phone, verify, send });
+    } catch (problem) {
+      setSubmitError(problem.message);
+    }
+    setSubmitting(false);
+  };
+
+  const placeOrder = async (order, contactToken) => {
+    setVerifying(null);
+    setSubmitting(true);
+    setSubmitError("");
+    const phone = `+353${order.customer.phone.slice(1)}`;
+    try {
+      // For a one-off number the order still belongs to the logged-in account.
+      const token = await tokenFor(contactToken ? `+353${accountPhone.slice(1)}` : phone);
+      const { orderNumber } = await submitOrder(order, {
+        token,
+        contactToken,
+        save: Boolean(token) && (save || Boolean(accountPhone)),
+        label: order.type === "delivery" ? label : null,
+      });
       setConfirmedOrder({ ...order, orderNumber });
       clearCart();
-    } catch {
+      // Guests who didn't ask to be remembered are signed out.
+      if (isGuest()) {
+        if (!save) await signOut();
+        setGuest(false);
+      }
+      syncAccount(); // picks up a newly saved address
+    } catch (problem) {
       setSubmitError(
-        "Something went wrong and your order was not placed. Please try again.",
+        problem.status === "blocked" || problem.status === "verify"
+          ? problem.customerMessage
+          : `We couldn't confirm your order. Please call us on ${visitContent.phone.display} before ordering again.`,
       );
     } finally {
       setSubmitting(false);
@@ -136,6 +255,15 @@ export default function CheckoutPage() {
 
   // The three views (form, empty cart, confirmation) cross-fade instead of swapping instantly.
   return (
+    <>
+    {verifying && (
+      <OtpDialog
+        phone={verifying.phone}
+        onVerify={verifying.verify}
+        onResend={verifying.send}
+        onClose={() => setVerifying(null)}
+      />
+    )}
     <AnimatePresence mode="wait">
       <m.div
         key={view}
@@ -191,46 +319,21 @@ export default function CheckoutPage() {
                 >
                   <CheckoutSection step={1} title="Your details">
                     <div className="grid gap-4 sm:grid-cols-2">
-                      <FormField
-                        name="name"
-                        label="Full name"
-                        error={error("name")}
-                      >
-                        {(props) => (
-                          <input
-                            {...props}
-                            type="text"
-                            autoComplete="name"
-                            placeholder="Your name"
-                            autoCapitalize="words"
-                            {...bind("name")}
-                            onChange={(event) => {
-                              applyFormat(event.target, formatName);
-                              bind("name").onChange(event);
-                            }}
-                          />
-                        )}
-                      </FormField>
-                      <FormField
-                        name="phone"
-                        label="Phone number"
-                        error={error("phone")}
-                      >
-                        {(props) => (
-                          <input
-                            {...props}
-                            type="tel"
-                            inputMode="numeric"
-                            autoComplete="tel"
-                            placeholder="0871234567"
-                            {...bind("phone")}
-                            onChange={(event) => {
-                              applyFormat(event.target, formatPhone);
-                              bind("phone").onChange(event);
-                            }}
-                          />
-                        )}
-                      </FormField>
+                      <DetailsFields
+                        loggedIn={Boolean(accountPhone)}
+                        name={values.name}
+                        phone={values.phone}
+                        validMobile={isMobile}
+                        accountPhone={accountPhone}
+                        phoneMode={phoneMode}
+                        onPhoneMode={setPhoneMode}
+                        onCancel={() => {
+                          setField("phone", accountPhone);
+                          setField("name", savedName || values.name);
+                        }}
+                        bind={bind}
+                        error={error}
+                      />
                       <FormField
                         name="notes"
                         label="Notes for the kitchen"
@@ -252,6 +355,25 @@ export default function CheckoutPage() {
                         )}
                       </FormField>
                     </div>
+                    {isDelivery && account?.addresses?.length > 0 && (
+                      <div className="mt-5">
+                        <SavedAddresses
+                          addresses={account.addresses}
+                          selectedId={confirmed?.savedId}
+                          onSelect={confirmDelivery}
+                          onDifferent={() => openOrderModal("details")}
+                        />
+                      </div>
+                    )}
+                    <AccountOptions
+                      loggedIn={Boolean(accountPhone)}
+                      showSave={!accountPhone && isMobile}
+                      save={save}
+                      onSave={setSave}
+                      showLabel={isDelivery && !usingSaved && (Boolean(accountPhone) || (isMobile && save))}
+                      label={label}
+                      onLabel={setLabel}
+                    />
                   </CheckoutSection>
 
                   <CheckoutSection step={2} title="Payment">
@@ -280,5 +402,6 @@ export default function CheckoutPage() {
         )}
       </m.div>
     </AnimatePresence>
+    </>
   );
 }

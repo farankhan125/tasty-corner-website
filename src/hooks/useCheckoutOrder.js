@@ -22,6 +22,11 @@ export function useCheckoutOrder() {
   const distance = useDeliveryDistance(location);
 
   let status = 'idle'; // collection, or nothing chosen
+  // A saved address already has its distance, so nothing is looked up.
+  if (isDelivery && confirmed?.savedId) {
+    const km = confirmed.distanceKm;
+    return { ...order, status: km > maxKm ? 'outOfRange' : 'ok', km: km > maxKm ? '' : km };
+  }
   if (isDelivery) {
     const waiting = usingEircode && (lookup.status === 'loading' || (lookup.status === 'idle' && eircode));
     if (waiting || distance.status === 'loading') status = 'checking';

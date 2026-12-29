@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
+import AccountTabs from '../components/account/AccountTabs';
 import OtpInput from '../components/auth/OtpInput';
 import FormField from '../components/checkout/FormField';
 import Button from '../components/ui/Button';
 import PageHeader from '../components/ui/PageHeader';
-import { requestCode, signOut, supabase, verifyCode } from '../services/authService';
+import { isGuest, requestCode, setGuest, signOut, supabase, syncAccount, verifyCode } from '../services/authService';
+import { useAccount } from '../hooks/useAccount';
+import { useOrder } from '../hooks/useOrder';
 import { formatPhone } from '../utils/customerFields';
 
 const MOBILE = /^08[35679]\d{7}$/;
@@ -12,6 +15,8 @@ const linkStyles =
   'font-bold text-brand-red underline underline-offset-4 disabled:text-cocoa/50 disabled:no-underline';
 
 export default function LoginPage() {
+  const { forgetSaved } = useOrder();
+  const firstName = useAccount()?.name?.split(' ')[0];
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(Boolean(supabase));
   const [phone, setPhone] = useState('');
@@ -24,7 +29,7 @@ export default function LoginPage() {
   useEffect(() => {
     if (!supabase) return undefined;
     const { data } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next);
+      setSession(isGuest() ? null : next);
       setLoading(false);
     });
     return () => data.subscription.unsubscribe();
@@ -60,9 +65,12 @@ export default function LoginPage() {
 
   const verify = (token) =>
     run(async () => {
+      setGuest(false);
       await verifyCode(sentTo, token);
       setSentTo('');
       setCode('');
+      const blocked = await syncAccount();
+      if (blocked) throw new Error(blocked);
     });
 
   const changeCode = (next) => {
@@ -85,20 +93,12 @@ export default function LoginPage() {
     else setError('Enter all 6 digits.');
   };
 
+  const phoneLabel = session ? `+${session.user.phone?.replace(/^\+/, '')}` : '';
+  const logout = () => run(async () => { await signOut(); forgetSaved(); });
+
   let content;
   if (loading) {
     content = <p role="status">Checking your login…</p>;
-  } else if (session) {
-    content = (
-      <>
-        <h2 className="font-display text-2xl uppercase text-brand-red">You’re logged in</h2>
-        <p className="mt-2">Your number is +{session.user.phone?.replace(/^\+/, '')}.</p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Button href="/menu" variant="red">See the menu</Button>
-          <Button as="button" type="button" onClick={() => run(signOut)}>Log out</Button>
-        </div>
-      </>
-    );
   } else {
     content = (
       <form onSubmit={submit} noValidate className="space-y-5">
@@ -154,10 +154,17 @@ export default function LoginPage() {
 
   return (
     <>
-      <PageHeader title="Log in" text="Use your mobile number. No password needed." />
+      <PageHeader
+        title={session ? (firstName ? `Hi, ${firstName}` : 'Your account') : 'Log in'}
+        text={session ? undefined : 'Use your mobile number. No password needed.'}
+      />
       <div className="bg-cream text-cocoa">
-        <div className="mx-auto max-w-md px-5 pb-20 pt-10">
-          <div className="rounded-2xl border border-cocoa/10 bg-white p-5 shadow-sm sm:p-6">{content}</div>
+        <div className={`mx-auto px-4 pb-20 pt-8 ${session ? 'max-w-xl' : 'max-w-md'}`}>
+          {session && !loading ? (
+            <AccountTabs phone={phoneLabel} onLogout={logout} />
+          ) : (
+            <div className="rounded-2xl border border-cocoa/10 bg-white p-5 shadow-sm sm:p-6">{content}</div>
+          )}
         </div>
       </div>
     </>

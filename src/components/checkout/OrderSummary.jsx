@@ -56,6 +56,9 @@ function OrderDetails({ orderType, delivery, addressProblem, disabled, onSwitchT
         <div className="pt-1 leading-snug text-cocoa/70">
           <p className="break-words">{delivery?.label}</p>
           {delivery?.landmark && <p className="mt-1 break-words">{delivery.landmark}</p>}
+          <button type="button" onClick={onChangeAddress} disabled={disabled} className={`mt-1 ${linkButton}`}>
+            Edit address
+          </button>
         </div>
       </Collapse>
 

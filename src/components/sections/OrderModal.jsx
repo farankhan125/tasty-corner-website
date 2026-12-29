@@ -3,6 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { EASE_OUT, SPRING_SOFT } from '../../motion/tokens';
 import { CloseIcon } from '../ui/icons';
 import DeliveryDetails from './DeliveryDetails';
+import SavedAddresses from '../checkout/SavedAddresses';
+import { useAccount } from '../../hooks/useAccount';
+import { useOrder } from '../../hooks/useOrder';
 
 const choices = [
   { value: 'delivery', icon: '🛵', title: 'Delivery', text: 'We bring it to your door' },
@@ -31,6 +34,15 @@ export default function OrderModal({ initialStep = 'choose', onChooseCollection,
   const [step, setStep] = useState(initialStep);
   const titleRef = useRef(null);
   const view = step === 'choose' ? 'choose' : 'delivery';
+  const saved = useAccount()?.addresses ?? [];
+  const { confirmed } = useOrder();
+  // A typed address opens filled in; a saved one opens on the saved list.
+  const [newAddress, setNewAddress] = useState(() => Boolean(confirmed && !confirmed.savedId));
+  const showSaved = saved.length > 0 && !newAddress;
+  const confirm = (confirmed) => {
+    onConfirmDelivery(confirmed);
+    close();
+  };
 
   const chooseCollection = () => {
     if (closing) return;
@@ -124,13 +136,20 @@ export default function OrderModal({ initialStep = 'choose', onChooseCollection,
         {/* Both stay in the page, so a typed address is kept if the customer goes back. */}
         <div className={view === 'choose' ? 'hidden' : 'mt-4'}>
           <m.div className={view === 'delivery' ? '' : 'hidden'} {...stepMotion(view === 'delivery', 24)}>
-            <DeliveryDetails
-              onSwitchToCollection={chooseCollection}
-              onConfirm={(confirmed) => {
-                onConfirmDelivery(confirmed);
-                close();
-              }}
-            />
+            {showSaved ? (
+              <SavedAddresses addresses={saved} selectedId={confirmed?.savedId} onConfirm={confirm}
+                onDifferent={() => setNewAddress(true)} />
+            ) : (
+              <>
+                {saved.length > 0 && (
+                  <button type="button" onClick={() => setNewAddress(false)}
+                    className="mb-3 text-sm font-bold text-brand-red underline underline-offset-4">
+                    Choose a saved address
+                  </button>
+                )}
+                <DeliveryDetails onSwitchToCollection={chooseCollection} onConfirm={confirm} />
+              </>
+            )}
           </m.div>
         </div>
       </m.div>

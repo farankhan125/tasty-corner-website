@@ -57,5 +57,5 @@ export async function checkDelivery(address) {
   if (meters === undefined) return null;
   const km = Math.max(1, Math.ceil(meters / 1000));
   if (km > DELIVERY.maxKm) return null;
-  return { address: found.address, fee: DELIVERY.baseFee + Math.max(0, km - DELIVERY.baseKm) * DELIVERY.extraPerKm };
+  return { address: found.address, km, fee: DELIVERY.baseFee + Math.max(0, km - DELIVERY.baseKm) * DELIVERY.extraPerKm };
 }
