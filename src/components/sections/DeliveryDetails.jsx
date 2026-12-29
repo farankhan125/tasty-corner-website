@@ -10,6 +10,7 @@ import { applyFormat, formatNotes } from '../../utils/customerFields';
 import { maxKm } from '../../utils/pricing';
 import AddressAutocomplete from '../checkout/AddressAutocomplete';
 import EircodeResults from '../checkout/EircodeResults';
+import CurrentLocation from '../checkout/CurrentLocation';
 import FormField from '../checkout/FormField';
 import Button from '../ui/Button';
 
@@ -155,6 +156,12 @@ export default function DeliveryDetails({ onSwitchToCollection, onConfirm, blank
 
       {/* Both stay mounted, so switching keeps what was typed. */}
       <div className={usingEircode ? 'hidden' : ''}>
+        <CurrentLocation
+          onSelect={(text, location, placeId) => {
+            setAddress(text);
+            setPick({ text, location, placeId });
+          }}
+        />
         <AddressAutocomplete
           value={address}
           error={addressError}
