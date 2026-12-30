@@ -1,7 +1,7 @@
 import { AnimatePresence, m } from 'motion/react';
 import { useState } from 'react';
 import { SPRING_POP } from '../../motion/tokens';
-import { applyFormat, formatName, formatPhone } from '../../utils/customerFields';
+import { applyFormat, formatName, formatPhone, isLandline } from '../../utils/customerFields';
 import { CheckIcon, PhoneIcon, UserIcon } from '../ui/icons';
 import FormField from './FormField';
 
@@ -33,7 +33,7 @@ const MODES = [
 ];
 
 export default function DetailsFields({
-  loggedIn, name, phone, validMobile, bind, error, accountPhone, phoneMode, onPhoneMode, onCancel,
+  loggedIn, name, phone, validNumber, bind, error, accountPhone, phoneMode, onPhoneMode, onCancel,
 }) {
   const [changing, setChanging] = useState(false);
   const summary = loggedIn && name.trim().length > 1 && !changing && !error('name') && !error('phone');
@@ -50,9 +50,11 @@ export default function DetailsFields({
 
   const phoneField = (
     <FormField name="phone" label="Phone number" error={error('phone')}
-      hint={!loggedIn && validMobile ? 'We’ll text you a code when you place the order.' : undefined}>
+      hint={!loggedIn && validNumber
+        ? `We’ll ${isLandline(phone) ? 'call you with' : 'text you'} a code when you place the order.`
+        : undefined}>
       {(props) => (
-        <IconInput {...props} icon={PhoneIcon} done={validMobile} format={formatPhone} field={bind('phone')}
+        <IconInput {...props} icon={PhoneIcon} done={validNumber} format={formatPhone} field={bind('phone')}
           type="tel" inputMode="numeric" autoComplete="tel" placeholder="0871234567" />
       )}
     </FormField>
@@ -60,7 +62,7 @@ export default function DetailsFields({
 
   const modeChoice = changed && (
     <fieldset className="space-y-2">
-      <legend className="mb-2 text-sm font-semibold">We’ll text a code to the new number. Then:</legend>
+      <legend className="mb-2 text-sm font-semibold">We’ll {isLandline(phone) ? 'call' : 'text'} the new number with a code. Then:</legend>
       {MODES.map(([mode, title, text]) => (
         <label key={mode} className={`flex cursor-pointer gap-3 rounded-2xl border-2 p-3 text-sm transition-colors ${
           phoneMode === mode ? 'border-brand-red bg-cream' : 'border-cocoa/15'}`}>

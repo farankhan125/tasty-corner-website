@@ -32,6 +32,9 @@ export function applyFormat(input, format) {
 }
 
 const MOBILE = /^08[35679]\d{7}$/;
+// Mobiles get the code by text, landlines by a voice call.
+export const isIrishNumber = (phone) => MOBILE.test(phone) || LANDLINE.test(phone);
+export const isLandline = (phone) => !phone.startsWith('08') && !phone.startsWith('+3538');
 const LANDLINE = /^0[1245679]\d{7,8}$/;
 
 // Only returns the fields that are wrong.

@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import AccountTabs from '../components/account/AccountTabs';
 import OtpInput from '../components/auth/OtpInput';
+import ResendOptions from '../components/auth/ResendOptions';
 import FormField from '../components/checkout/FormField';
 import Button from '../components/ui/Button';
 import PageHeader from '../components/ui/PageHeader';
 import { isGuest, requestCode, setGuest, signOut, supabase, syncAccount, verifyCode } from '../services/authService';
 import { useAccount } from '../hooks/useAccount';
 import { useOrder } from '../hooks/useOrder';
-import { formatPhone } from '../utils/customerFields';
+import { formatPhone, isIrishNumber, isLandline } from '../utils/customerFields';
 
-const MOBILE = /^08[35679]\d{7}$/;
 const RESEND_SECONDS = 60;
 const linkStyles =
   'font-bold text-brand-red underline underline-offset-4 disabled:text-cocoa/50 disabled:no-underline';
@@ -25,6 +25,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
+  const [byCall, setByCall] = useState(false);
 
   useEffect(() => {
     if (!supabase) return undefined;
@@ -53,11 +54,12 @@ export default function LoginPage() {
     }
   };
 
-  const send = () =>
+  const send = (channel) =>
     run(async () => {
-      if (!MOBILE.test(phone)) throw new Error('Enter an Irish mobile number, for example 0871234567.');
+      if (!isIrishNumber(phone)) throw new Error('Enter an Irish phone number, for example 0871234567.');
       const full = `+353${phone.slice(1)}`;
-      await requestCode(full);
+      await requestCode(full, channel);
+      setByCall(channel === 'voice' || isLandline(full));
       setSentTo(full);
       setCode('');
       setWait(RESEND_SECONDS);
@@ -103,7 +105,7 @@ export default function LoginPage() {
     content = (
       <form onSubmit={submit} noValidate className="space-y-5">
         {!sentTo ? (
-          <FormField name="login-phone" label="Mobile number" error={error}>
+          <FormField name="login-phone" label="Phone number" error={error}>
             {(props) => (
               <input
                 {...props}
@@ -121,7 +123,9 @@ export default function LoginPage() {
           </FormField>
         ) : (
           <div>
-            <p className="mb-3">Enter the code we sent to {sentTo}.</p>
+            <p className="mb-3">
+              {byCall ? `We’re calling ${sentTo}. Enter the code you hear.` : `Enter the code we sent to ${sentTo}.`}
+            </p>
             <OtpInput value={code} onChange={changeCode} invalid={Boolean(error)} disabled={busy} />
             {error && (
               <p role="alert" className="pt-2 text-sm font-semibold text-brand-red">{error}</p>
@@ -138,9 +142,7 @@ export default function LoginPage() {
             <button type="button" className={linkStyles} onClick={changeNumber} disabled={busy}>
               Change number
             </button>
-            <button type="button" className={linkStyles} onClick={send} disabled={busy || wait > 0}>
-              {wait > 0 ? `Resend code in ${wait}s` : 'Resend code'}
-            </button>
+            <ResendOptions phone={sentTo} wait={wait} busy={busy} onResend={send} />
           </div>
         ) : (
           <p className="text-sm text-cocoa/70">
@@ -156,7 +158,7 @@ export default function LoginPage() {
     <>
       <PageHeader
         title={session ? (firstName ? `Hi, ${firstName}` : 'Your account') : 'Log in'}
-        text={session ? undefined : 'Use your mobile number. No password needed.'}
+        text={session ? undefined : 'Use your phone number. No password needed.'}
       />
       <div className="bg-cream text-cocoa">
         <div className={`mx-auto px-4 pb-20 pt-8 ${session ? 'max-w-xl' : 'max-w-md'}`}>

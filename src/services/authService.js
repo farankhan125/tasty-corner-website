@@ -9,13 +9,13 @@ export const supabase = url && key ? createClient(url, key) : null;
 const SEND_FAILED = 'We couldn’t send a code. Please try again.';
 
 // Checks the number isn't blocked or over the hourly limit before any code is sent.
-async function checkNumber(phone) {
+async function checkNumber(phone, channel) {
   if (!supabase) throw new Error('Login isn’t available right now.');
 
   const response = await fetch('/api/auth/request-otp', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ phone }),
+    body: JSON.stringify({ phone, channel }),
   }).catch(() => null);
   if (!response?.ok) {
     const data = await response?.json().catch(() => null);
@@ -26,15 +26,15 @@ async function checkNumber(phone) {
 const sendError = (error) =>
   new Error(error.status === 429 ? 'Please wait a minute before asking for another code.' : SEND_FAILED);
 
-export async function requestCode(phone) {
-  await checkNumber(phone);
+export async function requestCode(phone, channel) {
+  await checkNumber(phone, channel);
   const { error } = await supabase.auth.signInWithOtp({ phone });
   if (error) throw sendError(error);
 }
 
 // Moving the account to a new number: the same account, orders and addresses.
-export async function requestMoveCode(phone) {
-  await checkNumber(phone);
+export async function requestMoveCode(phone, channel) {
+  await checkNumber(phone, channel);
   const { error } = await supabase.auth.updateUser({ phone });
   if (error) {
     if (error.code === 'phone_exists') {
@@ -58,8 +58,8 @@ const contact = () =>
     auth: { persistSession: false, autoRefreshToken: false, storageKey: 'tasty-corner-contact' },
   }));
 
-export async function requestContactCode(phone) {
-  await checkNumber(phone);
+export async function requestContactCode(phone, channel) {
+  await checkNumber(phone, channel);
   const { error } = await contact().auth.signInWithOtp({ phone });
   if (error) throw sendError(error);
 }

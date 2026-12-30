@@ -4,8 +4,9 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
 
   const phone = String(req.body?.phone ?? '');
-  if (!/^\+3538[35679]\d{7}$/.test(phone)) {
-    return res.status(400).json({ message: 'Enter an Irish mobile number.' });
+  // Irish mobiles (text) and landlines (voice call)
+  if (!/^\+353(8[35679]\d{7}|[1245679]\d{6,8})$/.test(phone)) {
+    return res.status(400).json({ message: 'Enter an Irish phone number.' });
   }
 
   try {
@@ -15,7 +16,7 @@ export default async function handler(req, res) {
         'Content-Type': 'application/json',
         'x-restaurant-key': process.env.RESTAURANT_API_SECRET,
       },
-      body: JSON.stringify({ phone }),
+      body: JSON.stringify({ phone, channel: req.body.channel === 'voice' ? 'voice' : 'sms' }),
       signal: AbortSignal.timeout(8000),
     });
     const data = await response.json();

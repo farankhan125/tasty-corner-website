@@ -102,6 +102,8 @@ export default function DeliveryDetails({ onSwitchToCollection, onConfirm, blank
 
   const checking = lookup.status === 'loading' || distance.status === 'loading';
   const chosenAddress = usingEircode ? selectedAddress : pickedLocation ? address : '';
+  // Typed text only counts once it has been chosen from the suggestions.
+  const notPicked = !usingEircode && address.trim() !== '' && !pickedLocation;
 
   // Shows what is missing, or confirms an address that is inside the delivery area.
   const handleSubmit = (event) => {
@@ -231,7 +233,7 @@ export default function DeliveryDetails({ onSwitchToCollection, onConfirm, blank
         )}
       </FormField>
 
-      <Button as="button" type="submit" size="lg" className="w-full" disabled={checking}>
+      <Button as="button" type="submit" size="lg" className="w-full" disabled={checking || outOfRange || notPicked}>
         {checking ? 'Checking address…' : 'Confirm address'}
       </Button>
     </form>

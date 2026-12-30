@@ -37,8 +37,7 @@ import {
 import { submitOrder } from "../services/orderService";
 import {
   applyFormat,
-  formatNotes,
-} from "../utils/customerFields";
+  formatNotes, isIrishNumber } from "../utils/customerFields";
 import { closedMessage } from "../utils/openingHours";
 import { getTotals, maxKm, meetsMinimum } from "../utils/pricing";
 
@@ -61,7 +60,7 @@ export default function CheckoutPage() {
   // A logged-in customer orders with their verified number.
   const session = useSession();
   const accountPhone =
-    session && !isGuest() ? `0${session.user.phone.slice(-9)}` : "";
+    session && !isGuest() ? `0${session.user.phone.replace(/^\+?353/, "")}` : "";
   const { setField } = form;
   useEffect(() => {
     if (accountPhone) setField("phone", accountPhone);
@@ -76,7 +75,7 @@ export default function CheckoutPage() {
   const [contact, setContact] = useState(null); // a verified one-off number
   const changedNumber = Boolean(accountPhone) && values.phone !== accountPhone;
   const usingSaved = Boolean(confirmed?.savedId);
-  const isMobile = /^08[35679]\d{7}$/.test(values.phone);
+  const canVerify = isIrishNumber(values.phone);
 
   const canOrder = meetsMinimum(type, subtotal);
   const isDelivery = type === "delivery";
@@ -164,20 +163,20 @@ export default function CheckoutPage() {
     setSubmitting(true);
     setSubmitError("");
     const phone = `+353${order.customer.phone.slice(1)}`;
-    if (changedNumber && !isMobile) {
-      setSubmitError("Enter a mobile number so we can send you a code.");
+    if (changedNumber && !canVerify) {
+      setSubmitError("Enter a valid Irish number so we can send you a code.");
       setSubmitting(false);
       return;
     }
     const once = changedNumber && phoneMode === "once";
     if (once && contact?.phone === phone) return placeOrder(order, contact.token);
-    // Landlines go straight through. Mobiles need a code for that number.
-    if (!isMobile || (await tokenFor(phone))) return placeOrder(order);
+    // Every order needs a code for its number, unless already logged in with it.
+    if (await tokenFor(phone)) return placeOrder(order);
 
     let send;
     let verify;
     if (once) {
-      send = () => requestContactCode(phone);
+      send = (channel) => requestContactCode(phone, channel);
       verify = async (code) => {
         const token = await verifyContactCode(phone, code);
         setContact({ phone, token });
@@ -185,14 +184,14 @@ export default function CheckoutPage() {
         placeOrder(order, token);
       };
     } else if (changedNumber) {
-      send = () => requestMoveCode(phone);
+      send = (channel) => requestMoveCode(phone, channel);
       verify = async (code) => {
         await verifyMoveCode(phone, code);
         setVerifying(null);
         placeOrder(order);
       };
     } else {
-      send = () => requestCode(phone);
+      send = (channel) => requestCode(phone, channel);
       verify = async (code) => {
         setGuest(true); // cleared after the order if they chose to save their details
         try {
@@ -323,7 +322,7 @@ export default function CheckoutPage() {
                         loggedIn={Boolean(accountPhone)}
                         name={values.name}
                         phone={values.phone}
-                        validMobile={isMobile}
+                        validNumber={canVerify}
                         accountPhone={accountPhone}
                         phoneMode={phoneMode}
                         onPhoneMode={setPhoneMode}
@@ -367,10 +366,10 @@ export default function CheckoutPage() {
                     )}
                     <AccountOptions
                       loggedIn={Boolean(accountPhone)}
-                      showSave={!accountPhone && isMobile}
+                      showSave={!accountPhone && canVerify}
                       save={save}
                       onSave={setSave}
-                      showLabel={isDelivery && !usingSaved && (Boolean(accountPhone) || (isMobile && save))}
+                      showLabel={isDelivery && !usingSaved && (Boolean(accountPhone) || (canVerify && save))}
                       label={label}
                       onLabel={setLabel}
                     />
