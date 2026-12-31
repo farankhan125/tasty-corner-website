@@ -71,7 +71,7 @@ export default function LoginPage() {
       await verifyCode(sentTo, token);
       setSentTo('');
       setCode('');
-      const blocked = await syncAccount();
+      const blocked = await syncAccount(true);
       if (blocked) throw new Error(blocked);
     });
 

@@ -13,7 +13,7 @@ export default async function handler(req, res) {
         'x-restaurant-key': process.env.RESTAURANT_API_SECRET,
         authorization,
       },
-      body: '{}',
+      body: JSON.stringify({ create: req.body?.create === true }),
       signal: AbortSignal.timeout(12000),
     });
     const data = await response.json();

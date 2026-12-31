@@ -4,4 +4,5 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  envPrefix: ['SUPABASE_', 'STRIPE_PUBLISHABLE_'],
 });

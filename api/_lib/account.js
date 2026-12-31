@@ -20,6 +20,7 @@ export async function fetchAccount(authorization) {
 export async function savedAddress(authorization, id) {
   if (!authorization) return null;
   const account = await fetchAccount(authorization);
+  if (account.status === 401) return 'verify';
   if (!account.ok) throw new Error(`Saved address lookup failed (${account.status})`);
   const found = account.body.addresses?.find((a) => a.id === id);
   if (!found) return null;

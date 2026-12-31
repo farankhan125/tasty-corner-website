@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { loadPayment } from './paymentService';
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const url = import.meta.env.SUPABASE_URL;
+const key = import.meta.env.SUPABASE_PUBLISHABLE_KEY;
 
 // Stays null if the settings are missing, so the rest of the site still works.
 export const supabase = url && key ? createClient(url, key) : null;
@@ -33,31 +33,21 @@ export async function requestCode(phone, channel) {
   if (error) throw sendError(error);
 }
 
-// Moving the account to a new number: the same account, orders and addresses.
-export async function requestMoveCode(phone, channel) {
-  await checkNumber(phone, channel);
-  const { error } = await supabase.auth.updateUser({ phone });
-  if (error) {
-    if (error.code === 'phone_exists') {
-      throw new Error('This number already has an account. Log out and log in with it.');
-    }
-    throw sendError(error);
-  }
-}
-
-export async function verifyMoveCode(phone, token) {
-  const { error } = await supabase.auth.verifyOtp({ phone, token, type: 'phone_change' });
-  if (error) throw new Error('That code is wrong or has expired.');
-  const blocked = await syncAccount(); // saves the new number
-  if (blocked) throw new Error(blocked);
-}
-
 // A number used for one order only: verified without touching the logged-in session.
 let contactClient;
 const contact = () =>
   (contactClient ??= createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false, storageKey: 'tasty-corner-contact' },
   }));
+
+// Moving this restaurant's account to a new number, verified without leaving the old login yet.
+export async function verifyMoveCode(phone, token) {
+  const { data, error } = await contact().auth.verifyOtp({ phone, token, type: 'sms' });
+  if (error) throw new Error('That code is wrong or has expired.');
+  await accountRequest('move', { newToken: data.session.access_token });
+  await supabase.auth.setSession(data.session);
+  await syncAccount();
+}
 
 export async function requestContactCode(phone, channel) {
   await checkNumber(phone, channel);
@@ -141,7 +131,8 @@ async function accountRequest(action, data) {
 
 // Saves the account, and signs out a blocked number. Returns the blocked message, if any.
 // Other failures keep the customer logged in; it runs again on the next visit.
-export async function syncAccount() {
+// `create` is true only right after a fresh login.
+export async function syncAccount(create = false) {
   if (!supabase) return '';
   const { data } = await supabase.auth.getSession();
   if (!data.session) return '';
@@ -152,12 +143,27 @@ export async function syncAccount() {
     setGuest(false);
     return '';
   }
+  // A login Supabase no longer accepts (e.g. deleted on another device) is dropped.
+  const { error } = await supabase.auth.getUser();
+  if (error?.status === 401 || error?.status === 403) {
+    await signOut();
+    return '';
+  }
 
   const response = await fetch('/api/auth/session', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${data.session.access_token}` },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${data.session.access_token}`,
+    },
+    body: JSON.stringify({ create }),
   }).catch(() => null);
-  if (response?.ok) setAccount(await response.json().catch(() => null));
+  if (response?.ok) {
+    const body = await response.json().catch(() => null);
+    // No account at this restaurant any more.
+    if (body?.status === 'none') await signOut();
+    else setAccount(body);
+  }
   if (response?.status !== 403) return '';
 
   const body = await response.json().catch(() => null);

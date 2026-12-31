@@ -84,19 +84,20 @@ function toPosOrder(order) {
   };
 }
 
-const reject = (code, error) => ({ reject: { code, body: { ok: false, error } } });
+const reject = (code, error, status) => ({ reject: { code, body: { ok: false, error, status } } });
 
 export async function buildOrder(req) {
   let posOrder;
   try {
     posOrder = toPosOrder(req.body);
   } catch (error) {
-    return reject(400, error.message);
+    const changed = /item price|service charge|subtotal|total|minimum/.test(error.message);
+    return reject(400, error.message, changed ? "changed" : "invalid");
   }
 
   // No orders outside opening hours, whatever the browser says
   if (!getOpenStatus(HOURS, TIME_ZONE).isOpen) {
-    return reject(409, "We are closed");
+    return reject(409, "We are closed", "closed");
   }
 
   let distanceKm = null;
@@ -109,14 +110,22 @@ export async function buildOrder(req) {
         saved = await savedAddress(req.headers.authorization, req.body.address.savedId);
       }
       const delivery = req.body.address?.mode === "saved" ? saved : await checkDelivery(req.body.address);
-      if (!delivery || delivery.fee !== req.body.deliveryFee) {
-        return reject(400, "Invalid order: delivery");
+      if (delivery === "verify") return reject(401, "Please verify your number.", "verify");
+      const wantsSaved = req.body.address?.mode === "saved";
+      // A saved address edited elsewhere must be checked by the customer first.
+      if (wantsSaved && (!delivery || delivery.address !== req.body.address.street
+          || delivery.fee !== req.body.deliveryFee)) {
+        return reject(409, "Saved address changed", "address_changed");
+      }
+      if (!delivery) return reject(400, "Invalid order: delivery", "address_check");
+      if (delivery.fee !== req.body.deliveryFee) {
+        return reject(400, "Invalid order: delivery", "fee_changed");
       }
       posOrder.address = delivery.address;
       distanceKm = delivery.km;
     } catch (error) {
       console.error("Delivery check failed", error.message);
-      return reject(502, "Delivery check unavailable");
+      return reject(502, "Delivery check unavailable", "address_check");
     }
   }
 

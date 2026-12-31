@@ -26,7 +26,6 @@ import {
   isGuest,
   requestCode,
   requestContactCode,
-  requestMoveCode,
   verifyCode,
   verifyContactCode,
   verifyMoveCode,
@@ -72,7 +71,7 @@ export default function CheckoutPage() {
     if (accountPhone) setField("phone", accountPhone);
   }, [accountPhone, setField]);
   const account = useAccount();
-  const { confirmDelivery } = useOrder();
+  const { confirmDelivery, forgetSaved } = useOrder();
   const savedName = account?.name ?? "";
   useEffect(() => {
     if (savedName) setField("name", savedName);
@@ -190,7 +189,7 @@ export default function CheckoutPage() {
         placeOrder(order, token);
       };
     } else if (changedNumber) {
-      send = (channel) => requestMoveCode(phone, channel);
+      send = (channel) => requestContactCode(phone, channel);
       verify = async (code) => {
         await verifyMoveCode(phone, code);
         setVerifying(null);
@@ -219,7 +218,36 @@ export default function CheckoutPage() {
     setSubmitting(false);
   };
 
-  const placeOrder = async (order, contactToken) => {
+  // The old login stopped working: ask for a new code, without creating an account.
+  const reverify = async (order, phone) => {
+    await signOut();
+    setSave(false);
+    if (order.address?.mode === "saved") {
+      forgetSaved();
+      setSubmitError("Your login has expired. Please enter your delivery address again.");
+      return;
+    }
+    const send = (channel) => requestCode(phone, channel);
+    const verify = async (code) => {
+      setGuest(true);
+      try {
+        await verifyCode(phone, code);
+      } catch (problem) {
+        setGuest(false);
+        throw problem;
+      }
+      setVerifying(null);
+      placeOrder(order, undefined, true);
+    };
+    try {
+      await send();
+      setVerifying({ phone, verify, send });
+    } catch (problem) {
+      setSubmitError(problem.message);
+    }
+  };
+
+  const placeOrder = async (order, contactToken, asGuest = false) => {
     setVerifying(null);
     setSubmitting(true);
     setSubmitError("");
@@ -230,7 +258,7 @@ export default function CheckoutPage() {
       const options = {
         token,
         contactToken,
-        save: Boolean(token) && (save || Boolean(accountPhone)),
+        save: !asGuest && Boolean(token) && (save || Boolean(accountPhone)),
         label: order.type === "delivery" ? label : null,
       };
       if (order.payment === "card") {
@@ -250,15 +278,30 @@ export default function CheckoutPage() {
       syncAccount(); // picks up a newly saved address
     } catch (problem) {
       const phoneUs = visitContent.phone.display;
-      if (problem.status === "already_paid") clearOrderId();
+      const { status } = problem;
+      if (status === "already_paid") clearOrderId();
+      if (status === "verify" && !asGuest) return reverify(order, phone);
+      if (status === "address_changed") {
+        await syncAccount();
+        forgetSaved();
+        openOrderModal("details");
+      }
+      const messages = {
+        blocked: problem.customerMessage,
+        verify: "Please verify your number and try again.",
+        closed: "We're closed right now, so your order wasn't placed.",
+        changed: "Some items or prices have changed. Please check your cart.",
+        fee_changed: "The delivery fee has changed. Please confirm your address again.",
+        address_check: "We couldn't check your address. Please try again.",
+        address_changed: "Your saved address has changed. Please check it before ordering.",
+        already_paid: `This order has already been paid for. Call us on ${phoneUs} if you're not sure it arrived.`,
+        unconfirmed: `We couldn't confirm your order. Please call us on ${phoneUs} before ordering again.`,
+      };
       setSubmitError(
-        problem.status === "blocked" || problem.status === "verify"
-          ? problem.customerMessage
-          : problem.status === "already_paid"
-            ? `This order has already been paid for. Call us on ${phoneUs} if you're not sure it arrived.`
-            : order.payment === "card"
-              ? "We couldn't open the payment page. You haven't been charged. Please try again."
-              : `We couldn't confirm your order. Please call us on ${phoneUs} before ordering again.`,
+        messages[status] ??
+          (order.payment === "card"
+            ? "We couldn't open the payment page. You haven't been charged. Please try again."
+            : "Your order wasn't placed. Please try again."),
       );
     } finally {
       setSubmitting(false);

@@ -1,6 +1,7 @@
 // Changes the logged-in customer's name or saved addresses.
 // Distances are always worked out here, never taken from the browser.
 import { fetchAccount } from './_lib/account.js';
+import { verifiedLogin } from './_lib/verified.js';
 import { checkDelivery } from './_lib/delivery.js';
 
 const text = (value, max) => String(value ?? '').trim().slice(0, max);
@@ -15,6 +16,11 @@ export default async function handler(req, res) {
   try {
     let change;
     if (action === 'orders' || action === 'delete_account') change = {};
+    else if (action === 'move') {
+      const login = await verifiedLogin(data.newToken);
+      if (!login) return res.status(401).json({ message: 'Please verify the new number again.' });
+      change = { userId: login.id, phone: login.phone };
+    }
     else if (action === 'rename') change = { name: text(data.name, 60) };
     else if (action === 'delete_address') change = { id: text(data.id, 40) };
     else if (action === 'save_address' && ['home', 'work', 'other'].includes(data.slot)) {

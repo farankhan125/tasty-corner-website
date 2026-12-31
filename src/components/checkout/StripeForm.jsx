@@ -12,7 +12,7 @@ import { closedMessage } from '../../utils/openingHours';
 import Button from '../ui/Button';
 import PaymentLoader from './PaymentLoader';
 
-const key = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY;
+const key = import.meta.env.STRIPE_PUBLISHABLE_KEY;
 let stripePromise; // Stripe.js loads only when the payment page is opened
 const getStripe = () => (stripePromise ??= loadStripe(key));
 

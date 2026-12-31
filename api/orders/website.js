@@ -40,6 +40,7 @@ export default async function handler(req, res) {
       .json({ ok: false, status: data.status, message: data.message });
   } catch (error) {
     console.error("Order request failed", posOrder.orderId, error.message);
-    return res.status(502).json({ ok: false, status: "failed" });
+    // n8n may or may not have sent it
+    return res.status(502).json({ ok: false, status: "unconfirmed" });
   }
 }

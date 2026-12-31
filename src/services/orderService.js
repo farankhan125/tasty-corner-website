@@ -54,18 +54,28 @@ export const clearOrderId = () => savePending(null);
 export async function submitOrder(order, { token, save, label, contactToken } = {}) {
   const orderID = getOrderId(order);
 
+  const unconfirmed = () => Object.assign(new Error('Order unconfirmed'), { status: 'unconfirmed' });
+  // The kitchen may already have this exact order, so it isn't sent again.
+  if (loadPending()?.blocked) throw unconfirmed();
+  const block = () => savePending({ ...loadPending(), blocked: true });
+
   const response = await fetch(WEBHOOK_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
     body: JSON.stringify({ orderID, ...order, save, label, contactToken }), // card details are never in `order`
     signal: AbortSignal.timeout(TIMEOUT_MS),
+  }).catch(() => {
+    block();
+    throw unconfirmed();
   });
+
   // The function confirms the POS accepted it.
   const result = await response.json().catch(() => ({}));
   if (!response.ok || result.ok !== true) {
     const error = new Error(`Order failed (${response.status})`);
     error.status = result.status;
     error.customerMessage = result.message;
+    if (result.status === 'unconfirmed') block();
     throw error;
   }
 

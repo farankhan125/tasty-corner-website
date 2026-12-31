@@ -40,8 +40,8 @@ export default function PaymentPage() {
     for (let i = 0; i < POLL_TRIES; i += 1) {
       const status = await getPaymentStatus(sessionId).catch(() => null);
       if (status?.orderRef) setOrderRef(status.orderRef);
-      if (status?.order === 'sent' || status?.order === 'failed') {
-        outcome = status.order;
+      if (['sent', 'failed', 'unconfirmed'].includes(status?.order)) {
+        outcome = status.order === 'sent' ? 'sent' : 'failed';
         break;
       }
       await wait();
