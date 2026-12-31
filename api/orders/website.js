@@ -4,8 +4,8 @@ import { isVerified } from "../_lib/verified.js";
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ ok: false });
 
-  const { N8N_CREATE_ORDER_URL, RESTAURANT_API_SECRET } = process.env;
-  if (!N8N_CREATE_ORDER_URL || !RESTAURANT_API_SECRET) {
+  const { N8N_CASH_ORDER_URL, RESTAURANT_API_SECRET } = process.env;
+  if (!N8N_CASH_ORDER_URL || !RESTAURANT_API_SECRET) {
     console.error("Order settings are missing");
     return res.status(500).json({ ok: false, error: "Server not configured" });
   }
@@ -17,7 +17,7 @@ export default async function handler(req, res) {
     // A different contact number counts only if Supabase confirms it was verified.
     if (await isVerified(req.body.contactToken, posOrder.phone)) record.verifiedPhone = posOrder.phone;
 
-    const response = await fetch(N8N_CREATE_ORDER_URL, {
+    const response = await fetch(N8N_CASH_ORDER_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
