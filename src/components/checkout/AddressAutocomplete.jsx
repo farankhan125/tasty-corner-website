@@ -1,4 +1,7 @@
+import { m } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import Collapse from '../../motion/Collapse';
+import { fadeUp, stagger } from '../../motion/tokens';
 import { fetchPlaceLocation, fetchSuggestions } from '../../services/placesService';
 import FormField from './FormField';
 
@@ -105,12 +108,21 @@ export default function AddressAutocomplete({ value, onType, onSelect, onBlur, e
         )}
       </FormField>
 
-      {expanded && (
+      {/* Slides open, with the suggestions rising in one after another. */}
+      <Collapse show={expanded}>
         <div className="mt-2 overflow-hidden rounded-xl border-2 border-cocoa/15 bg-white text-sm">
-          <ul id="address-suggestions" role="listbox" aria-label="Address suggestions">
+          <m.ul
+            id="address-suggestions"
+            role="listbox"
+            aria-label="Address suggestions"
+            variants={stagger(0.05, 0.05)}
+            initial="hidden"
+            animate="show"
+          >
             {items.map((item, index) => (
-              <li
+              <m.li
                 key={item.id}
+                variants={fadeUp(10, 0.4)}
                 id={`address-option-${index}`}
                 role="option"
                 aria-selected={index === active}
@@ -119,14 +131,14 @@ export default function AddressAutocomplete({ value, onType, onSelect, onBlur, e
                 className={`cursor-pointer px-4 py-3 hover:bg-cream ${index === active ? 'bg-cream' : ''}`}
               >
                 {item.text}
-              </li>
+              </m.li>
             ))}
-          </ul>
+          </m.ul>
           <p translate="no" className="px-4 py-1.5 text-right text-xs text-[#5e5e5e]">
             Google Maps
           </p>
         </div>
-      )}
+      </Collapse>
 
       {((current && (result.failed || result.items.length === 0)) || pickFailed) && (
         <p role="status" className="mt-2 text-sm font-semibold text-brand-red">

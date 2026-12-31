@@ -1,5 +1,6 @@
 import { AnimatePresence, m } from "motion/react";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import AccountOptions from "../components/checkout/AccountOptions";
 import CheckoutSection from "../components/checkout/CheckoutSection";
 import DetailsFields from "../components/checkout/DetailsFields";
@@ -34,7 +35,8 @@ import {
   syncAccount,
   tokenFor,
 } from "../services/authService";
-import { submitOrder } from "../services/orderService";
+import { clearOrderId, submitOrder } from "../services/orderService";
+import { clearPayment, startCardPayment } from "../services/paymentService";
 import {
   applyFormat,
   formatNotes, isIrishNumber } from "../utils/customerFields";
@@ -56,6 +58,10 @@ export default function CheckoutPage() {
   const [verifying, setVerifying] = useState(null); // order waiting for a code
   const [save, setSave] = useState(false);
   const [label, setLabel] = useState(null);
+  const navigate = useNavigate();
+
+  // Coming back here drops an unfinished payment; "Place order" starts a fresh one.
+  useEffect(clearPayment, []);
 
   // A logged-in customer orders with their verified number.
   const session = useSession();
@@ -123,7 +129,7 @@ export default function CheckoutPage() {
     }
 
     const usingEircode = confirmed?.details.mode === "eircode";
-    // Card details are deliberately not part of the order object.
+    // Card details are only ever typed into Stripe's own fields, on the payment page.
     const order = {
       type,
       customer: { name: values.name.trim(), phone: values.phone.trim() },
@@ -221,12 +227,19 @@ export default function CheckoutPage() {
     try {
       // For a one-off number the order still belongs to the logged-in account.
       const token = await tokenFor(contactToken ? `+353${accountPhone.slice(1)}` : phone);
-      const { orderNumber } = await submitOrder(order, {
+      const options = {
         token,
         contactToken,
         save: Boolean(token) && (save || Boolean(accountPhone)),
         label: order.type === "delivery" ? label : null,
-      });
+      };
+      if (order.payment === "card") {
+        // The cart and login stay as they are until the payment succeeds.
+        await startCardPayment(order, options);
+        navigate("/payment");
+        return;
+      }
+      const { orderNumber } = await submitOrder(order, options);
       setConfirmedOrder({ ...order, orderNumber });
       clearCart();
       // Guests who didn't ask to be remembered are signed out.
@@ -236,10 +249,16 @@ export default function CheckoutPage() {
       }
       syncAccount(); // picks up a newly saved address
     } catch (problem) {
+      const phoneUs = visitContent.phone.display;
+      if (problem.status === "already_paid") clearOrderId();
       setSubmitError(
         problem.status === "blocked" || problem.status === "verify"
           ? problem.customerMessage
-          : `We couldn't confirm your order. Please call us on ${visitContent.phone.display} before ordering again.`,
+          : problem.status === "already_paid"
+            ? `This order has already been paid for. Call us on ${phoneUs} if you're not sure it arrived.`
+            : order.payment === "card"
+              ? "We couldn't open the payment page. You haven't been charged. Please try again."
+              : `We couldn't confirm your order. Please call us on ${phoneUs} before ordering again.`,
       );
     } finally {
       setSubmitting(false);

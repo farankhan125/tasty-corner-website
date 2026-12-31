@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { loadPayment } from './paymentService';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -145,6 +146,8 @@ export async function syncAccount() {
   const { data } = await supabase.auth.getSession();
   if (!data.session) return '';
   if (isGuest()) {
+    // A guest stays signed in until their card payment finishes.
+    if (loadPayment()) return '';
     await signOut();
     setGuest(false);
     return '';

@@ -37,7 +37,7 @@ function savePending(value) {
   }
 }
 
-export async function submitOrder(order, { token, save, label, contactToken } = {}) {
+export function getOrderId(order) {
   // placedAt changes on every click, so it doesn't count as a change to the order.
   const signature = JSON.stringify({ ...order, placedAt: undefined });
   let pending = loadPending();
@@ -45,7 +45,14 @@ export async function submitOrder(order, { token, save, label, contactToken } = 
     pending = { signature, orderID: newOrderId(), time: Date.now() };
     savePending(pending);
   }
-  const { orderID } = pending;
+  return pending.orderID;
+}
+
+// After a successful order, the same basket counts as a new one.
+export const clearOrderId = () => savePending(null);
+
+export async function submitOrder(order, { token, save, label, contactToken } = {}) {
+  const orderID = getOrderId(order);
 
   const response = await fetch(WEBHOOK_URL, {
     method: 'POST',
@@ -62,6 +69,6 @@ export async function submitOrder(order, { token, save, label, contactToken } = 
     throw error;
   }
 
-  savePending(null);
+  clearOrderId();
   return { orderNumber: orderID };
 }

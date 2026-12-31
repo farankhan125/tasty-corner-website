@@ -7,10 +7,6 @@ const INITIAL_VALUES = {
   phone: "",
   notes: "",
   payment: "cash",
-  cardName: "",
-  cardNumber: "",
-  cardExpiry: "",
-  cardCvc: "",
 };
 
 // `type` is the shared order type. It is only read here (for the payment wording).
@@ -39,7 +35,7 @@ export function useCheckoutForm(type) {
   // Errors only show once a field has been left or the form was submitted.
   const error = (name) => (touched[name] ? errors[name] : undefined);
 
-  // Props for a text input / textarea / select, with an optional formatter (e.g. card number spacing).
+  // Props for a text input / textarea / select, with an optional formatter.
   const bind = (name, format = (value) => value) => ({
     value: values[name],
     onChange: (event) => setField(name, format(event.target.value)),

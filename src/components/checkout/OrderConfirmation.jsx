@@ -19,7 +19,7 @@ export default function OrderConfirmation({ order }) {
   }, []);
 
   const paymentLabel =
-    order.payment === 'card' ? 'Card payment' : isDelivery ? 'Cash on delivery' : 'Pay at collection';
+    order.payment === 'card' ? 'Paid online' : isDelivery ? 'Cash on delivery' : 'Pay at collection';
 
   return (
     <div className="mx-auto max-w-2xl">

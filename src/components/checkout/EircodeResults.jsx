@@ -1,3 +1,6 @@
+import { m } from 'motion/react';
+import { EASE_OUT, fadeUp, stagger } from '../../motion/tokens';
+
 const boxClass = 'mt-2 rounded-xl border-2 bg-white px-4 py-3 text-sm';
 
 export default function EircodeResults({ status, addresses, selected, onSelect, error }) {
@@ -22,19 +25,31 @@ export default function EircodeResults({ status, addresses, selected, onSelect, 
 
   if (addresses.length === 1) {
     return (
-      <p role="status" className={`${boxClass} border-cocoa/15`}>
+      <m.p role="status" className={`${boxClass} border-cocoa/15`} variants={fadeUp(10, 0.4)} initial="hidden" animate="show">
         {addresses[0]}
-      </p>
+      </m.p>
     );
   }
 
   return (
-    <fieldset className="mt-3">
+    // Opens smoothly, with the addresses rising in one after another.
+    <m.fieldset
+      className="mt-3 overflow-hidden"
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: 'auto', opacity: 1 }}
+      transition={{ duration: 0.4, ease: EASE_OUT }}
+    >
       <legend className="text-sm font-bold">Select your address</legend>
-      <div className="mt-2 max-h-64 space-y-2 overflow-y-auto p-1">
+      <m.div
+        className="mt-2 max-h-64 space-y-2 overflow-y-auto p-1"
+        variants={stagger(0.04, 0.05)}
+        initial="hidden"
+        animate="show"
+      >
         {addresses.map((address, index) => (
-          <label
+          <m.label
             key={address}
+            variants={fadeUp(10, 0.4)}
             className={`${boxClass} flex cursor-pointer items-start gap-3 ${
               selected === address ? 'border-brand-red' : 'border-cocoa/15 hover:border-cocoa/30'
             }`}
@@ -48,10 +63,10 @@ export default function EircodeResults({ status, addresses, selected, onSelect, 
               className="mt-0.5 size-4 shrink-0 accent-brand-red"
             />
             <span>{address}</span>
-          </label>
+          </m.label>
         ))}
-      </div>
+      </m.div>
       {error && <p className="mt-1.5 text-sm font-semibold text-brand-red">{error}</p>}
-    </fieldset>
+    </m.fieldset>
   );
 }
