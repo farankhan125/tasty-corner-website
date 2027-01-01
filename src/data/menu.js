@@ -1,5 +1,6 @@
 import { menuSource, toppingsSource } from "./menuSource";
 import { EXTRA_TOPPING_PRICE, CHEESE_PRICE } from "./prices";
+import { offerCategories, offerItems } from "./offersMenu";
 import mealDealsImage from "../assets/meal-deals.jpg";
 import kidsMealImage from "../assets/kids-meal.jpg";
 import drinksImage from "../assets/drinks.jpg";
@@ -136,6 +137,7 @@ export const allergenLabels = (codes = []) =>
 // One placeholder photo per category (swap any `image` for a real one). If a photo fails to load,
 // the card shows the category's emoji tile instead. Order here = order on the menu page.
 export const menuCategories = [
+  ...offerCategories, // promotional offers, see offers.js
   {
     id: "meal-deals",
     name: "Meal Deals",
@@ -376,32 +378,6 @@ const itemImages = {
   "fresh-cod-with-chips-and-portion-of-sauce": freshCodWithChipsAndPortionOfSauceImage,
   "10-garlic-bread": tenInchGarlicBreadImage,
   "10-garlic-bread-cheese": tenInchGarlicBreadCheeseImage,
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-  
-
-
-
-
-
-
-
-
 };
 
 // ---- Items -----------------------------------------------------------------------------------
@@ -592,7 +568,7 @@ function choicesFor(item) {
     case "meal-deals":
       return [canGroup(1)];
     case "loaded-boxes":
-      return [addCheese];
+      return item.id === "spice-box" ? [sauceGroup, addCheese] : [addCheese];
     case "chips":
       return [sizeGroup(item.sizes, true)];
     case "pizzas":
@@ -640,11 +616,14 @@ const BESTSELLERS = new Set([
   "loaded-nacho-melt",
 ]);
 
-export const menuItems = baseItems.map((item) => ({
-  ...item,
-  modifierGroups: choicesFor(item),
-  bestseller: BESTSELLERS.has(item.id),
-}));
+export const menuItems = [
+  ...offerItems,
+  ...baseItems.map((item) => ({
+    ...item,
+    modifierGroups: choicesFor(item),
+    bestseller: BESTSELLERS.has(item.id),
+  })),
+];
 
 export const sortOptions = [
   { value: "menu", label: "Menu order" },

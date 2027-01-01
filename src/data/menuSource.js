@@ -126,9 +126,9 @@ export const menuSource = [
   {
     category: "Loaded Boxes",
     name: "Spice Box",
-    price: 950,
+    price: 1050,
     description:
-      "Crispy chicken, golden chips, fried onions & peppers, tossed in our special seasoning.",
+      "Crispy chicken, golden chips, fried onions & peppers, tossed in our special with your favourite sauce on top",
     allergens: ["G"],
   },
   {

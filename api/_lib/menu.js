@@ -1,5 +1,6 @@
 import { menuSource, toppingsSource } from '../../src/data/menuSource.js';
 import { EXTRA_TOPPING_PRICE, CHEESE_PRICE } from '../../src/data/prices.js';
+import { offerItems } from './offers.js';
 
 const slug = (t) => t.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const items = new Map(menuSource.map((item) => [slug(item.name), item]));
@@ -29,7 +30,7 @@ function groupsFor(item) {
     new Map(item.sizes.map((s) => option(s.label, s.price - item.sizes[0].price))));
   switch (item.category) {
     case 'Meal Deals': return { cans: cans(1) };
-    case 'Loaded Boxes': return { cheese };
+    case 'Loaded Boxes': return { cheese, ...(item.name === 'Spice Box' ? { sauce } : {}) };
     case 'Chips': return { size };
     case 'Pizzas': return { size, 'extra-toppings': extra };
     case 'Pizza Meal Deals':
@@ -49,9 +50,9 @@ function groupsFor(item) {
 
 // Returns the real name, unit price and options, or null if anything isn't on the menu
 export function priceLine(id, modifiers) {
-  const item = items.get(id);
+  const item = items.get(id) ?? offerItems.get(id);
   if (!item || !Array.isArray(modifiers) || modifiers.length > 30) return null;
-  const groups = groupsFor(item);
+  const groups = item.groups ?? groupsFor(item);
   const counts = {};
   const seen = new Set();
   const options = [];

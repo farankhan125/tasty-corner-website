@@ -2,6 +2,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import BasketBar from './components/cart/BasketBar';
 import Footer from './components/layout/Footer';
 import Navbar from './components/layout/Navbar';
+import PromoModal from './components/ui/PromoModal';
 import ScrollManager from './components/layout/ScrollManager';
 import { useBasketVisible } from './hooks/useBasketVisible';
 import PageTransition from './motion/PageTransition';
@@ -32,6 +33,7 @@ export default function App() {
       </main>
       <Footer reserveBasketSpace={basketVisible} />
       <BasketBar />
+      <PromoModal />
     </div>
   );
 }

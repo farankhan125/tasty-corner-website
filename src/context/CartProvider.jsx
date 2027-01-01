@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer } from 'react';
+import { menuItems } from '../data/menu';
 import { modifiersTotal } from '../utils/modifiers';
 import { CartContext } from './cartContext';
 
@@ -17,6 +18,7 @@ function loadCart() {
         Number.isFinite(line.price) &&
         Number.isInteger(line.quantity) &&
         line.quantity > 0 &&
+        menuItems.some((item) => item.id === line.id) && // e.g. an offer that has ended
         Array.isArray(line.modifiers),
     );
   } catch {

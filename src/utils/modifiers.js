@@ -45,7 +45,7 @@ export function buildModifiers(groups, selection) {
         groupId: group.id,
         groupTitle: group.label ?? group.title,
         optionId: option.id,
-        name: option.name,
+        name: option.cartName ?? option.name,
         quantity: selection[group.id][option.id],
         priceDelta: option.priceDelta,
       })),
