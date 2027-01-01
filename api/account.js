@@ -21,7 +21,7 @@ export default async function handler(req, res) {
       if (!login) return res.status(401).json({ message: 'Please verify the new number again.' });
       change = { userId: login.id, phone: login.phone };
     }
-    else if (action === 'rename') change = { name: text(data.name, 60) };
+    else if (action === 'rename') change = { name: text(data.name, 40) };
     else if (action === 'delete_address') change = { id: text(data.id, 40) };
     else if (action === 'save_address' && ['home', 'work', 'other'].includes(data.slot)) {
       // Check the login first, so strangers can't run up lookup costs.
@@ -35,7 +35,7 @@ export default async function handler(req, res) {
         address: found.address,
         eircode: address.mode === 'eircode' ? text(address.eircode, 10).replace(/\s/g, '').toUpperCase() : '',
         placeId: address.mode === 'eircode' ? '' : text(address.placeId, 300),
-        landmark: text(data.landmark, 200),
+        landmark: text(data.landmark, 150),
         distanceKm: found.km,
         deliveryFee: found.fee / 100, // stored in euros
       };

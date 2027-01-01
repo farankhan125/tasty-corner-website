@@ -6,6 +6,7 @@ import CheckoutSection from "../components/checkout/CheckoutSection";
 import DetailsFields from "../components/checkout/DetailsFields";
 import OtpDialog from "../components/checkout/OtpDialog";
 import SavedAddresses from "../components/checkout/SavedAddresses";
+import { LIMITS, cartLimitError } from "../data/limits";
 import { useAccount } from "../hooks/useAccount";
 import { useOrder } from "../hooks/useOrder";
 import FormField from "../components/checkout/FormField";
@@ -165,6 +166,11 @@ export default function CheckoutPage() {
       placedAt: new Date().toISOString(),
     };
 
+    const tooBig = cartLimitError(order.items);
+    if (tooBig) {
+      setSubmitError(tooBig);
+      return;
+    }
     setSubmitting(true);
     setSubmitError("");
     const phone = `+353${order.customer.phone.slice(1)}`;
@@ -288,6 +294,8 @@ export default function CheckoutPage() {
       }
       const messages = {
         blocked: problem.customerMessage,
+        too_big: problem.customerMessage,
+        too_long: problem.customerMessage,
         verify: "Please verify your number and try again.",
         closed: "We're closed right now, so your order wasn't placed.",
         changed: "Some items or prices have changed. Please check your cart.",
@@ -404,6 +412,7 @@ export default function CheckoutPage() {
                         {(props) => (
                           <textarea
                             {...props}
+                            maxLength={LIMITS.notes}
                             rows={2}
                             placeholder="No onions, extra napkins…"
                             autoCapitalize="sentences"

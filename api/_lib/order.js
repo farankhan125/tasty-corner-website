@@ -1,6 +1,7 @@
 // Checks an order from the browser and builds what is saved and sent to the POS.
 // Shared by cash orders and card payments.
 import { priceLine } from "./menu.js";
+import { LIMITS, cartLimitError } from "../../src/data/limits.js";
 import { checkDelivery } from "./delivery.js";
 import { SERVICE_CHARGE, DELIVERY } from "../../src/data/prices.js";
 import { savedAddress } from "./account.js";
@@ -15,6 +16,27 @@ const euros = (cents) => {
   if (!Number.isInteger(cents) || cents < 0) fail("amount");
   return cents / 100;
 };
+
+// Returns a customer message if anything is over its limit, otherwise "".
+function limitError(order) {
+  const items = Array.isArray(order?.items) ? order.items : [];
+  const tooBig = cartLimitError(items.map((line) => line ?? {}));
+  if (tooBig) return { status: "too_big", message: tooBig };
+  const address = order?.address ?? {};
+  const fields = [
+    ["Your name", order?.customer?.name, LIMITS.name],
+    ["Kitchen notes", order?.notes, LIMITS.notes],
+    ["Your address", address.mode === "saved" ? "" : address.street, LIMITS.address],
+    ["Your address", address.mode === "saved" ? "" : address.fullAddress, LIMITS.address],
+    ["The landmark", address.landmark, LIMITS.landmark],
+  ];
+  const long = fields.find(([, value, max]) => text(value).length > max);
+  if (long) return { status: "too_long", message: `${long[0]} can be up to ${long[2]} characters. Please shorten it.` };
+  if (items.some((line) => (line?.modifiers?.length ?? 0) > 40) || text(address.placeId).length > 300) {
+    return { status: "too_long", message: "Something in your order is too long. Please check your cart." };
+  }
+  return "";
+}
 
 // Does the job of the n8n "Extract Data" and payload nodes
 function toPosOrder(order) {
@@ -87,6 +109,10 @@ function toPosOrder(order) {
 const reject = (code, error, status) => ({ reject: { code, body: { ok: false, error, status } } });
 
 export async function buildOrder(req) {
+  const over = limitError(req.body);
+  if (over) {
+    return { reject: { code: 400, body: { ok: false, error: over.message, message: over.message, status: over.status } } };
+  }
   let posOrder;
   try {
     posOrder = toPosOrder(req.body);
@@ -144,7 +170,9 @@ export async function buildOrder(req) {
     landmark: isDelivery ? text(address.landmark) : "",
     notes: text(req.body.notes),
     // ids and choices are kept so the order can be repeated later
-    items: items.map((line, i) => ({ id: line.id, modifiers: line.modifiers ?? [], ...posOrder.items[i] })),
+    items: items.map((line, i) => ({ id: line.id, modifiers: (line.modifiers ?? []).map((m) => ({
+      groupId: String(m.groupId).slice(0, 60), optionId: String(m.optionId).slice(0, 60), quantity: Number(m.quantity),
+    })), ...posOrder.items[i] })),
     subtotal: posOrder.summary.subtotal,
     total: posOrder.summary.total,
     distanceKm,

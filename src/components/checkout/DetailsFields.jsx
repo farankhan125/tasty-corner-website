@@ -4,6 +4,7 @@ import { SPRING_POP } from '../../motion/tokens';
 import { applyFormat, formatName, formatPhone, isLandline } from '../../utils/customerFields';
 import { CheckIcon, PhoneIcon, UserIcon } from '../ui/icons';
 import FormField from './FormField';
+import { LIMITS } from '../../data/limits';
 
 // An input with an icon on the left and an optional tick on the right.
 function IconInput({ icon: Icon, done, format, field, ...props }) {
@@ -43,7 +44,7 @@ export default function DetailsFields({
     <FormField name="name" label="Full name" error={error('name')}>
       {(props) => (
         <IconInput {...props} icon={UserIcon} format={formatName} field={bind('name')} type="text"
-          autoComplete="name" placeholder="Your name" autoCapitalize="words" autoFocus={changing} />
+          autoComplete="name" placeholder="Your name" maxLength={LIMITS.name} autoCapitalize="words" autoFocus={changing} />
       )}
     </FormField>
   );

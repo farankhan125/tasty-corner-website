@@ -1,3 +1,4 @@
+import { LIMITS } from '../../data/limits';
 import { m } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import Collapse from '../../motion/Collapse';
@@ -87,7 +88,7 @@ export default function AddressAutocomplete({ value, onType, onSelect, onBlur, e
     <div>
       <FormField name="address" label="Address" error={error} hint="Start typing, then choose your address from the list.">
         {(props) => (
-          <input
+          <input maxLength={LIMITS.address}
             {...props}
             type="text"
             role="combobox"

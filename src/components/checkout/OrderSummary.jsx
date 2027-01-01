@@ -1,3 +1,4 @@
+import { cartLimitError } from "../../data/limits";
 import { visitContent } from "../../data/content";
 import AnimatedNumber from "../../motion/AnimatedNumber";
 import Collapse from "../../motion/Collapse";
@@ -94,6 +95,7 @@ export default function OrderSummary({
   onSwitchToCollection,
 }) {
   const shortBy = Math.max(0, minOrder - totals.subtotal);
+  const tooBig = cartLimitError(items);
 
   return (
     <Reveal
@@ -220,7 +222,8 @@ export default function OrderSummary({
         </div>
       </Collapse>
 
-      <Collapse show={Boolean(submitError)}>
+      {tooBig && <p role="alert" className="mt-4 text-sm font-semibold text-brand-red">{tooBig}</p>}
+      <Collapse show={Boolean(submitError) && !tooBig}>
         <p
           role="alert"
           className="mt-4 rounded-xl bg-brand-red/10 px-4 py-3 text-sm font-semibold text-brand-red"
@@ -234,7 +237,7 @@ export default function OrderSummary({
         type="submit"
         form="checkout-form"
         size="lg"
-        disabled={Boolean(closedText) || !canOrder || submitting}
+        disabled={Boolean(closedText) || !canOrder || submitting || Boolean(tooBig)}
         className="mt-5 w-full"
       >
         {submitting && <SpinnerIcon className="mr-2 size-5 animate-spin" />}

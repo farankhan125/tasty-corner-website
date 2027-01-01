@@ -40,7 +40,7 @@ export default function DeleteAccount() {
         <div className="rounded-2xl border-2 border-red-200 bg-red-50 p-5 text-center">
           <span className="mx-auto grid size-12 place-items-center rounded-full bg-red-700 text-white"><TrashIcon /></span>
           <p className="mt-3 font-display text-2xl uppercase text-red-700">Delete your account?</p>
-          <p className="mt-1 text-sm">Your saved details, addresses and order history will be removed. This can’t be undone.</p>
+          <p className="mt-1 text-sm">Your saved details and addresses will be removed, and you’ll lose access to your order history. The restaurant keeps its records of past orders. This can’t be undone.</p>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             <button type="button" disabled={busy} onClick={() => setAsking(false)}
               className={`${button} border-2 border-cocoa/15 bg-white hover:border-cocoa/40`}>

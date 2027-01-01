@@ -1,3 +1,4 @@
+import { cartLimitError } from '../../data/limits';
 import { AnimatePresence, m } from 'motion/react';
 import { visitContent } from '../../data/content';
 import { useCart } from '../../hooks/useCart';
@@ -20,6 +21,7 @@ export default function CartDrawer({ onClose }) {
 
   const shop = useShopStatus();
   const isEmpty = items.length === 0;
+  const tooBig = cartLimitError(items);
 
   return (
     <m.dialog
@@ -92,6 +94,9 @@ export default function CartDrawer({ onClose }) {
             >
               <ul className="flex-1 divide-y divide-cocoa/10 overflow-y-auto overscroll-contain px-5">
                 <AnimatePresence initial={false}>
+                  {tooBig && (
+                    <li role="alert" className="rounded-xl bg-white p-3 text-sm font-semibold text-brand-red">{tooBig}</li>
+                  )}
                   {items.map((line) => (
                     <CartLine
                       key={line.lineId}
@@ -121,9 +126,15 @@ export default function CartDrawer({ onClose }) {
                   Delivery fee is added at checkout.
                   {subtotal < minOrder && ` Delivery orders start at ${formatPrice(minOrder)}.`}
                 </p>
-                <Button href="/checkout" onClick={requestClose} size="lg" className="mt-4 w-full">
-                  Checkout
-                </Button>
+                {tooBig ? (
+                  <Button as="button" type="button" disabled size="lg" className="mt-4 w-full cursor-not-allowed opacity-50">
+                    Checkout
+                  </Button>
+                ) : (
+                  <Button href="/checkout" onClick={requestClose} size="lg" className="mt-4 w-full">
+                    Checkout
+                  </Button>
+                )}
               </footer>
             </m.div>
           )}

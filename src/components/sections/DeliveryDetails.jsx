@@ -1,3 +1,4 @@
+import { LIMITS } from '../../data/limits';
 import { m } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { visitContent } from '../../data/content';
@@ -223,6 +224,7 @@ export default function DeliveryDetails({ onSwitchToCollection, onConfirm, blank
             {...props}
             type="text"
             placeholder="Near the green gate, ring the bell"
+            maxLength={LIMITS.landmark}
             value={landmark}
             autoCapitalize="sentences"
             onChange={(event) => {
