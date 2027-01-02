@@ -14,6 +14,8 @@ const tagBase = 'rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracki
 
 // "+ €1.50" for paid extras, the full price (€11.00) for sizes, nothing when free.
 function priceText(option, group, basePrice) {
+  if (option.freeText) return option.freeText;
+  if (option.shownPrice != null) return formatPrice(option.shownPrice);
   if (group.showPrices) return formatPrice(basePrice + option.priceDelta);
   return option.priceDelta ? `+ ${formatPrice(option.priceDelta)}` : null;
 }

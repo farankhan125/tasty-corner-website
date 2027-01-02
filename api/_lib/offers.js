@@ -7,23 +7,30 @@ import { EXTRA_TOPPING_PRICE } from '../../src/data/prices.js';
 const slug = (t) => t.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 function groupsFor(offer) {
-  const groups = {
-    [offer.group.id]: {
-      min: 1,
-      max: 1,
-      options: new Map(offer.choices.map((c) =>
-        [slug(c.name), { name: c.lineName, price: c.price - offer.price }])),
-    },
+  const pick = (number) => ({
+    min: 1,
+    max: 1,
+    payDifferenceOver: number === 2 && offer.dearerOnly ? `${offer.group.id}-1` : undefined,
+    options: new Map(offer.choices.map((c) => [slug(c.name), {
+      name: `${number === 1 ? '1st' : '2nd'}: ${c.name}`,
+      price: number === 1 ? c.extra1 : c.extra2,
+    }])),
+  });
+  const toppings = (number) => ({
+    min: 0,
+    max: 6,
+    options: new Map(toppingsSource.map((t) => [slug(t.name), {
+      name: `${number === 1 ? '1st' : '2nd'} extra topping: ${t.name}`,
+      price: EXTRA_TOPPING_PRICE,
+    }])),
+  });
+  return {
+    [`${offer.group.id}-1`]: pick(1),
+    [`${offer.group.id}-2`]: pick(2),
+    ...(offer.extraToppings
+      ? { 'extra-toppings-1': toppings(1), 'extra-toppings-2': toppings(2) }
+      : {}),
   };
-  if (offer.extraToppings) {
-    groups['extra-toppings'] = {
-      min: 0,
-      max: 6,
-      options: new Map(toppingsSource.map((t) =>
-        [slug(t.name), { name: `${t.name} (both pizzas)`, price: EXTRA_TOPPING_PRICE * 2 }])),
-    };
-  }
-  return groups;
 }
 
 export const offerItems = new Map(offers.map((offer) =>

@@ -48,7 +48,7 @@ export default function PromoModal() {
   const close = () => setOpen(false);
   const choose = () => {
     close();
-    navigate('/menu?category=meal-deals');
+    navigate('/menu?category=promotional-offers');
   };
 
   return (

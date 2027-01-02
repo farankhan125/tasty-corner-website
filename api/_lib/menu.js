@@ -71,6 +71,16 @@ export function priceLine(id, modifiers) {
     for (let i = 0; i < m.quantity; i += 1) options.push(choice.name);
   }
 
+  // "Pay the dearer one": take off whatever the first pick already covers
+  for (const [key, g] of Object.entries(groups)) {
+    if (!g.payDifferenceOver) continue;
+    const priceOf = (groupId) => {
+      const chosen = modifiers.find((m) => m.groupId === groupId);
+      return chosen ? groups[groupId].options.get(chosen.optionId).price : 0;
+    };
+    price -= Math.min(priceOf(key), priceOf(g.payDifferenceOver));
+  }
+
   const complete = Object.entries(groups).every(([key, g]) => (counts[key] ?? 0) >= g.min);
   return complete ? { name: item.name, price, options } : null;
 }

@@ -20,6 +20,23 @@ export function resolveGroups(item) {
   });
 }
 
+// For a "pay the dearer one" pick: each option costs only what it adds over the first pick.
+export function priceForSelection(groups, selection) {
+  return groups.map((group) => {
+    if (!group.payDifferenceOver) return group;
+    const first = groups.find((g) => g.id === group.payDifferenceOver);
+    const chosen = first.options.find((option) => (selection[first.id]?.[option.id] ?? 0) > 0);
+    if (!chosen) return group;
+    return {
+      ...group,
+      options: group.options.map((option) => {
+        const priceDelta = Math.max(0, option.priceDelta - chosen.priceDelta);
+        return { ...option, priceDelta, shownPrice: undefined, freeText: priceDelta ? undefined : 'Free' };
+      }),
+    };
+  });
+}
+
 export const countSelected = (chosen = {}) => Object.values(chosen).reduce((sum, qty) => sum + qty, 0);
 
 // Short helper line under a group heading: "Choose 2", "Choose up to 3"

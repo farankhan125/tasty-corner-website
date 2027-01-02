@@ -12,6 +12,7 @@ import { EASE_OUT, SPRING_SOFT, stagger } from '../../motion/tokens';
 import { formatItemPrice, formatPrice } from '../../utils/formatPrice';
 import {
   buildModifiers,
+  priceForSelection,
   countSelected,
   missingMessage,
   modifiersTotal,
@@ -47,7 +48,11 @@ export default function ModifierModal({ item, onAdded, onClose }) {
   const shop = useShopStatus();
   const isDesktop = useMediaQuery('(min-width: 40rem)');
   const { closing, requestClose, dialogProps, handleAnimationComplete } = useModalDialog(onClose);
-  const groups = useMemo(() => resolveGroups(item), [item]);
+  // Required choices come first, optional extras after them.
+  const groups = useMemo(
+    () => [...resolveGroups(item)].sort((a, b) => Number(a.min === 0) - Number(b.min === 0)),
+    [item],
+  );
   const [selection, setSelection] = useState(() => initialSelection(groups));
 
   const selectSingle = (group, option) =>
@@ -80,7 +85,8 @@ export default function ModifierModal({ item, onAdded, onClose }) {
     });
 
   const firstIncomplete = groups.find((group) => countSelected(selection[group.id]) < group.min);
-  const modifiers = buildModifiers(groups, selection);
+  const pricedGroups = priceForSelection(groups, selection);
+  const modifiers = buildModifiers(pricedGroups, selection);
   const total = item.price + modifiersTotal(modifiers);
 
   const handleAdd = (event) => {
@@ -130,7 +136,7 @@ export default function ModifierModal({ item, onAdded, onClose }) {
 
             {/* the option groups rise in one after another when the pop-up opens */}
             <m.div className="mt-6 space-y-7" initial="hidden" animate="show" variants={stagger(0.07, 0.15)}>
-              {groups.map((group) => (
+              {pricedGroups.map((group) => (
                 <ModifierGroup
                   key={group.id}
                   group={group}

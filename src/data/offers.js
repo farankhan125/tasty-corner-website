@@ -4,15 +4,16 @@ import { menuSource } from "./menuSource.js";
 
 export const OFFERS_CATEGORY = "Promotional Offers";
 
-// The customer picks one item from `from` and gets two of it.
-// `secondRate` is what the second one costs: 0 is free, 0.5 is half price.
+// The customer picks two items from `from`.
+// With `secondRate`, the first is full price and the second is that fraction of its price.
+// With `dearerOnly`, they pay only the more expensive of the two.
 const OFFERS = [
   {
     active: true,
     name: "Duo Burger Deal",
-    description: "Buy one burger and get another burger free.",
+    description: "Buy a burger and get another for free.",
     from: "Burgers",
-    secondRate: 0,
+    dearerOnly: true,
     group: { id: "burger", label: "Burger" },
   },
   {
@@ -23,12 +24,12 @@ const OFFERS = [
     size: '12"',
     secondRate: 0.5,
     group: { id: "pizza", label: "Pizza" },
-    extraToppings: true, // optional, added to both pizzas
+    extraToppings: true, // optional, chosen separately for each pizza
   },
 ];
 
-// `price` on each choice is the total for both, in cents.
-// `price` on the offer is the cheapest choice, shown as "From €x".
+// For each choice, `first` and `second` are what it adds in that position, in cents.
+// `price` on the offer is the cheapest possible total, shown as "From €x".
 export const offers = OFFERS.filter((offer) => offer.active).map((offer) => {
   const source = menuSource.filter((item) => item.category === offer.from);
   const choices = source.map((item) => {
@@ -37,16 +38,23 @@ export const offers = OFFERS.filter((offer) => offer.active).map((offer) => {
       : item.price;
     return {
       name: item.name,
-      lineName: `2 x ${item.name}`, // what the cart, receipt and kitchen see
-      price: single + Math.round(single * offer.secondRate),
+      single,
+      second: offer.dearerOnly ? single : Math.round(single * offer.secondRate),
       allergens: item.allergens ?? [],
     };
   });
+  const min = Math.min(...choices.map((choice) => choice.single));
+  const minSecond = Math.min(...choices.map((choice) => choice.second));
   return {
     ...offer,
     category: OFFERS_CATEGORY,
-    choices,
-    price: Math.min(...choices.map((choice) => choice.price)),
+    price: offer.dearerOnly ? min : min + minSecond,
+    // each choice's extra cost over the cheapest, per position
+    choices: choices.map((choice) => ({
+      ...choice,
+      extra1: choice.single - min,
+      extra2: choice.second - (offer.dearerOnly ? min : minSecond),
+    })),
     allergens: [...new Set(choices.flatMap((choice) => choice.allergens))],
   };
 });

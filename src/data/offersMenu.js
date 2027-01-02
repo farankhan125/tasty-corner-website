@@ -16,44 +16,54 @@ const slug = (text) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-// One required pick (you get two of it). Option prices are shown as the total for both.
+// Two picks, plus a separate optional topping list for each pizza.
 function choicesFor(offer) {
   const noun = offer.group.label.toLowerCase();
-  const pick = {
-    id: offer.group.id,
-    title: `Choose your ${noun}`,
-    label: offer.group.label,
-    noun,
-    type: "single",
-    min: 1,
-    max: 1,
-    showPrices: true,
-    options: offer.choices.map((choice) => ({
-      id: slug(choice.name),
-      name: choice.name,
-      cartName: choice.lineName,
-      priceDelta: choice.price - offer.price,
-      allergens: choice.allergens,
-    })),
+  const pick = (number) => {
+    const ordinal = number === 1 ? "1st" : "2nd";
+    const half = number === 2 && !offer.dearerOnly;
+    return {
+      id: `${offer.group.id}-${number}`,
+      title: `Choose your ${ordinal} ${noun}${half ? " (half price)" : ""}`,
+      label: `${ordinal} ${offer.group.label.toLowerCase()}`,
+      noun,
+      type: "single",
+      min: 1,
+      max: 1,
+      // the second burger only costs the difference over the first
+      payDifferenceOver: number === 2 && offer.dearerOnly ? `${offer.group.id}-1` : undefined,
+      options: offer.choices.map((choice) => ({
+        id: slug(choice.name),
+        name: choice.name,
+        cartName: `${ordinal}: ${choice.name}`, // what the cart, receipt and kitchen see
+        priceDelta: number === 1 ? choice.extra1 : choice.extra2,
+        shownPrice: number === 1 ? choice.single : choice.second,
+        allergens: choice.allergens,
+      })),
+    };
   };
-  if (!offer.extraToppings) return [pick];
+  if (!offer.extraToppings) return [pick(1), pick(2)];
 
-  const toppings = {
-    id: "extra-toppings",
-    title: "Extra toppings on both pizzas",
-    label: "Extra toppings on both",
-    noun: "topping",
-    type: "checklist",
-    min: 0,
-    max: 6,
-    options: toppingsSource.map((topping) => ({
-      id: slug(topping.name),
-      name: topping.name,
-      priceDelta: EXTRA_TOPPING_PRICE * 2,
-      allergens: topping.allergens,
-    })),
+  const toppings = (number) => {
+    const ordinal = number === 1 ? "1st" : "2nd";
+    return {
+      id: `extra-toppings-${number}`,
+      title: `Extra toppings for the ${ordinal} ${noun}`,
+      label: `${ordinal} ${noun} toppings`,
+      noun: "topping",
+      type: "checklist",
+      min: 0,
+      max: 6,
+      options: toppingsSource.map((topping) => ({
+        id: slug(topping.name),
+        name: topping.name,
+        cartName: `${ordinal} extra topping: ${topping.name}`,
+        priceDelta: EXTRA_TOPPING_PRICE,
+        allergens: topping.allergens,
+      })),
+    };
   };
-  return [pick, toppings];
+  return [pick(1), toppings(1), pick(2), toppings(2)];
 }
 
 // Empty when no offer is active, so the menu shows no category.

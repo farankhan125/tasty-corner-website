@@ -6,6 +6,13 @@ import { CartContext } from './cartContext';
 const STORAGE_KEY = 'tasty-corner-cart-v2'; // v2: prices are in euro cents
 
 // Restores the saved cart, ignoring anything that looks corrupted.
+// An offer saved before its choices changed can no longer be ordered.
+function stillMatches(line) {
+  const item = menuItems.find((candidate) => candidate.id === line.id);
+  if (item.categoryId !== 'promotional-offers') return true;
+  return line.modifiers.every((m) => item.modifierGroups.some((group) => group.id === m.groupId));
+}
+
 function loadCart() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
@@ -19,6 +26,8 @@ function loadCart() {
         Number.isInteger(line.quantity) &&
         line.quantity > 0 &&
         menuItems.some((item) => item.id === line.id) && // e.g. an offer that has ended
+        Array.isArray(line.modifiers) &&
+        stillMatches(line) &&
         Array.isArray(line.modifiers),
     );
   } catch {
