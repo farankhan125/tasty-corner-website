@@ -19,10 +19,11 @@ const OFFERS = [
   {
     active: true,
     name: "Pizza Duo Deal",
-    description: 'Buy one 12" pizza and get your second 12" pizza at half price.',
+    description: 'Buy two 12" pizzas and get the more expensive pizza at half price.',
     from: "Pizzas",
     size: '12"',
     secondRate: 0.5,
+    halfPriceDearer: true,
     group: { id: "pizza", label: "Pizza" },
     extraToppings: true, // optional, chosen separately for each pizza
   },

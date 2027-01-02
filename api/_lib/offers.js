@@ -11,9 +11,11 @@ function groupsFor(offer) {
     min: 1,
     max: 1,
     payDifferenceOver: number === 2 && offer.dearerOnly ? `${offer.group.id}-1` : undefined,
+    halfPriceDearerOver: number === 2 && offer.halfPriceDearer ? `${offer.group.id}-1` : undefined,
     options: new Map(offer.choices.map((c) => [slug(c.name), {
       name: `${number === 1 ? '1st' : '2nd'}: ${c.name}`,
-      price: number === 1 ? c.extra1 : c.extra2,
+      price: 0,
+      fullPrice: c.single,
     }])),
   });
   const toppings = (number) => ({
@@ -34,4 +36,8 @@ function groupsFor(offer) {
 }
 
 export const offerItems = new Map(offers.map((offer) =>
-  [slug(offer.name), { name: offer.name, price: offer.price, groups: groupsFor(offer) }]));
+  [slug(offer.name), {
+    name: offer.name,
+    price: offer.halfPriceDearer ? 0 : offer.price,
+    groups: groupsFor(offer),
+  }]));

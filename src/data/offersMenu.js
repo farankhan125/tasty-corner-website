@@ -21,10 +21,9 @@ function choicesFor(offer) {
   const noun = offer.group.label.toLowerCase();
   const pick = (number) => {
     const ordinal = number === 1 ? "1st" : "2nd";
-    const half = number === 2 && !offer.dearerOnly;
     return {
       id: `${offer.group.id}-${number}`,
-      title: `Choose your ${ordinal} ${noun}${half ? " (half price)" : ""}`,
+      title: `Choose your ${ordinal} ${noun}`,
       label: `${ordinal} ${offer.group.label.toLowerCase()}`,
       noun,
       type: "single",
@@ -32,12 +31,14 @@ function choicesFor(offer) {
       max: 1,
       // the second burger only costs the difference over the first
       payDifferenceOver: number === 2 && offer.dearerOnly ? `${offer.group.id}-1` : undefined,
+      halfPriceDearerOver: number === 2 && offer.halfPriceDearer ? `${offer.group.id}-1` : undefined,
       options: offer.choices.map((choice) => ({
         id: slug(choice.name),
         name: choice.name,
         cartName: `${ordinal}: ${choice.name}`, // what the cart, receipt and kitchen see
         priceDelta: number === 1 ? choice.extra1 : choice.extra2,
         shownPrice: number === 1 ? choice.single : choice.second,
+        fullPrice: choice.single,
         allergens: choice.allergens,
       })),
     };

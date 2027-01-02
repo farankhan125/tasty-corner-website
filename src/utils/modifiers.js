@@ -22,7 +22,7 @@ export function resolveGroups(item) {
 
 // For a "pay the dearer one" pick: each option costs only what it adds over the first pick.
 export function priceForSelection(groups, selection) {
-  return groups.map((group) => {
+  let adjusted = groups.map((group) => {
     if (!group.payDifferenceOver) return group;
     const first = groups.find((g) => g.id === group.payDifferenceOver);
     const chosen = first.options.find((option) => (selection[first.id]?.[option.id] ?? 0) > 0);
@@ -35,6 +35,66 @@ export function priceForSelection(groups, selection) {
       }),
     };
   });
+
+  const halfDearer = adjusted.find((group) => group.halfPriceDearerOver);
+  if (halfDearer) {
+    const first = adjusted.find((group) => group.id === halfDearer.halfPriceDearerOver);
+    const chosenFirst = first?.options.find((option) => (selection[first.id]?.[option.id] ?? 0) > 0);
+    const chosenSecond = halfDearer.options.find((option) => (selection[halfDearer.id]?.[option.id] ?? 0) > 0);
+    if (chosenFirst && chosenSecond) {
+      const cheapest = Math.min(...adjusted.flatMap((group) =>
+        group.options.flatMap((option) => Number.isInteger(option.fullPrice) ? [option.fullPrice] : []),
+      ).filter(Boolean));
+
+      if (Number.isInteger(cheapest)) {
+        const firstFull = chosenFirst.fullPrice;
+        const secondFull = chosenSecond.fullPrice;
+        const firstExpensive = firstFull >= secondFull;
+
+        adjusted = adjusted.map((group) => {
+          if (group.id === first.id) {
+            return {
+              ...group,
+              options: group.options.map((option) =>
+                option.id === chosenFirst.id
+                  ? {
+                      ...option,
+                      priceDelta: firstExpensive
+                        ? Math.round((option.fullPrice - cheapest) * 0.5)
+                        : option.fullPrice - cheapest,
+                      shownPrice: firstExpensive
+                        ? Math.round(option.fullPrice * 0.5)
+                        : option.fullPrice,
+                    }
+                  : option,
+              ),
+            };
+          }
+          if (group.id === halfDearer.id) {
+            return {
+              ...group,
+              options: group.options.map((option) =>
+                option.id === chosenSecond.id
+                  ? {
+                      ...option,
+                      priceDelta: firstExpensive
+                        ? option.fullPrice - cheapest
+                        : Math.round((option.fullPrice - cheapest) * 0.5),
+                      shownPrice: firstExpensive
+                        ? option.fullPrice
+                        : Math.round(option.fullPrice * 0.5),
+                    }
+                  : option,
+              ),
+            };
+          }
+          return group;
+        });
+      }
+    }
+  }
+
+  return adjusted;
 }
 
 export const countSelected = (chosen = {}) => Object.values(chosen).reduce((sum, qty) => sum + qty, 0);

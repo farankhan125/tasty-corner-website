@@ -81,6 +81,23 @@ export function priceLine(id, modifiers) {
     price -= Math.min(priceOf(key), priceOf(g.payDifferenceOver));
   }
 
+  // Pizza duo: the more expensive of the two pizzas pays half price.
+  for (const g of Object.values(groups)) {
+    if (!g.halfPriceDearerOver) continue;
+    const first = modifiers.find((m) => m.groupId === g.halfPriceDearerOver);
+    const second = modifiers.find((m) => m.groupId ===
+      Object.keys(groups).find((key) => groups[key] === g));
+    if (!first || !second) break;
+    const firstFull = groups[g.halfPriceDearerOver].options.get(first.optionId)?.fullPrice;
+    const secondFull = g.options.get(second.optionId)?.fullPrice;
+    if (!Number.isInteger(firstFull) || !Number.isInteger(secondFull)) break;
+
+    const extras = price;
+    price = Math.min(firstFull, secondFull) +
+      Math.round(Math.max(firstFull, secondFull) * 0.5);
+    price += extras;
+  }
+
   const complete = Object.entries(groups).every(([key, g]) => (counts[key] ?? 0) >= g.min);
   return complete ? { name: item.name, price, options } : null;
 }
